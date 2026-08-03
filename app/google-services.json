@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "595151636397",
+    "project_id": "login-34c2f",
+    "storage_bucket": "login-34c2f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:595151636397:android:a5990181decac41ab7c324",
+        "android_client_info": {
+          "package_name": "com.example.knowledgeatlas"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAsvMcyo_AH6yWmcHqg_8btHbW7F-0HpK0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

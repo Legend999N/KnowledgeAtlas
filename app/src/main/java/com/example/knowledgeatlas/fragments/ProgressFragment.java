@@ -1,0 +1,55 @@
+package com.example.knowledgeatlas.fragments;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import com.example.knowledgeatlas.R;
+import com.example.knowledgeatlas.database.AppDatabase;
+import com.example.knowledgeatlas.models.Topic;
+import com.example.knowledgeatlas.utils.AppExecutors;
+import com.google.firebase.auth.FirebaseAuth;
+
+import java.util.List;
+
+public class ProgressFragment extends Fragment {
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        View view = inflater.inflate(R.layout.fragment_progress, container, false);
+        loadProgress(view);
+        return view;
+    }
+
+    private void loadProgress(View view) {
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (userId == null) return;
+
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            List<Topic> topics = AppDatabase.getInstance(getContext()).topicDao().getAllTopics(userId);
+            int total = topics.size();
+            int completed = 0;
+            for (Topic t : topics) if (t.isCompleted) completed++;
+
+            int percent = total > 0 ? (completed * 100) / total : 0;
+
+            int finalCompleted = completed;
+            int finalTotal = total;
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (isAdded()) {
+                    ((TextView) view.findViewById(R.id.text_progress_percent)).setText(percent + "%");
+                    ((ProgressBar) view.findViewById(R.id.progress_overall)).setProgress(percent);
+                    ((TextView) view.findViewById(R.id.text_topics_done_count)).setText(String.valueOf(finalCompleted));
+                    ((TextView) view.findViewById(R.id.text_total_topics_count)).setText(String.valueOf(finalTotal));
+                }
+            });
+        });
+    }
+}

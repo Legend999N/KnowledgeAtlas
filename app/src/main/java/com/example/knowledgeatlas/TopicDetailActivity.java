@@ -1,0 +1,169 @@
+package com.example.knowledgeatlas;
+
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
+import androidx.fragment.app.Fragment;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+import androidx.viewpager2.widget.ViewPager2;
+
+import com.example.knowledgeatlas.database.AppDatabase;
+import com.example.knowledgeatlas.fragments.NotesFragment;
+import com.example.knowledgeatlas.fragments.OverviewFragment;
+import com.example.knowledgeatlas.fragments.ResourcesFragment;
+import com.example.knowledgeatlas.models.Topic;
+import com.example.knowledgeatlas.utils.AppExecutors;
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
+import com.google.firebase.auth.FirebaseAuth;
+
+import android.view.Menu;
+import android.view.MenuItem;
+import android.content.Intent;
+import androidx.appcompat.app.AlertDialog;
+import android.widget.Toast;
+
+import java.util.List;
+import java.util.concurrent.Executors;
+
+public class TopicDetailActivity extends AppCompatActivity {
+
+    private Topic currentTopic;
+    private ViewPager2 viewPager;
+    private TabLayout tabLayout;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_topic_detail);
+
+        Toolbar toolbar = findViewById(R.id.toolbar_detail);
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+
+        viewPager = findViewById(R.id.view_pager);
+        tabLayout = findViewById(R.id.tab_layout);
+
+        String topicTitle = getIntent().getStringExtra("TOPIC_TITLE");
+        if (topicTitle != null) {
+            loadTopicDetails(topicTitle);
+        }
+
+        findViewById(R.id.fab_mark_learned).setOnClickListener(v -> 
+            android.widget.Toast.makeText(this, "Topic Marked as Learned!", android.widget.Toast.LENGTH_SHORT).show()
+        );
+    }
+
+    private void loadTopicDetails(String title) {
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (userId == null) return;
+
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            // Find topic by title in DB
+            List<Topic> topics = AppDatabase.getInstance(this).topicDao().getAllTopics(userId);
+            for (Topic t : topics) {
+                if (t.title.equals(title)) {
+                    currentTopic = t;
+                    break;
+                }
+            }
+
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (currentTopic != null) {
+                    getSupportActionBar().setTitle(currentTopic.title);
+                    setupViewPager();
+                }
+            });
+        });
+    }
+
+    private void setupViewPager() {
+        viewPager.setAdapter(new FragmentStateAdapter(this) {
+            @NonNull
+            @Override
+            public Fragment createFragment(int position) {
+                String desc = currentTopic != null ? currentTopic.description : "";
+                String notes = currentTopic != null ? currentTopic.notes : "";
+                String res = currentTopic != null ? currentTopic.resources : "";
+                
+                switch (position) {
+                    case 0: return OverviewFragment.newInstance(desc);
+                    case 1: return NotesFragment.newInstance(notes);
+                    case 2: return ResourcesFragment.newInstance(res);
+                    default: return OverviewFragment.newInstance(desc);
+                }
+            }
+
+            @Override
+            public int getItemCount() {
+                return 3;
+            }
+        });
+
+        new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> {
+            switch (position) {
+                case 0: tab.setText("Overview"); break;
+                case 1: tab.setText("Notes"); break;
+                case 2: tab.setText("Resources"); break;
+            }
+        }).attach();
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_topic_detail, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.action_edit) {
+            if (currentTopic != null) {
+                Intent intent = new Intent(this, AddTopicActivity.class);
+                intent.putExtra("EDIT_TOPIC_ID", currentTopic.id);
+                startActivity(intent);
+                finish(); // Finish so we reload when coming back if we chose to. 
+                // Or just rely on onResume in AtlasFragment.
+            }
+            return true;
+        } else if (id == R.id.action_delete) {
+            if (currentTopic != null) {
+                showDeleteConfirmation();
+            }
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    private void showDeleteConfirmation() {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete Topic")
+                .setMessage("Are you sure you want to delete this topic?")
+                .setPositiveButton("Delete", (dialog, which) -> deleteTopic())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void deleteTopic() {
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            AppDatabase.getInstance(this).topicDao().deleteTopic(currentTopic);
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                Toast.makeText(this, "Topic deleted", Toast.LENGTH_SHORT).show();
+                finish();
+            });
+        });
+    }
+
+    @Override
+    public boolean onSupportNavigateUp() {
+        getOnBackPressedDispatcher().onBackPressed();
+        return true;
+    }
+}
