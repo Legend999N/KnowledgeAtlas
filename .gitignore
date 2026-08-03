@@ -1,3 +1,4 @@
+# Project-wide .gitignore
 *.iml
 .gradle
 /local.properties
@@ -12,4 +13,34 @@
 /captures
 .externalNativeBuild
 .cxx
+
+# Android Studio / IntelliJ
+.idea/
+*.iws
+*.out
+*.app
+
+# Gradle
+.gradle/
+build/
+
+# Local configuration file (sdk path, etc)
 local.properties
+
+# Log files
+*.log
+
+# Keystore files
+*.jks
+*.keystore
+
+# Google Services
+google-services.json
+
+# Backup files
+*.bak
+*.swp
+
+# OS generated files
+.DS_Store
+Thumbs.db
