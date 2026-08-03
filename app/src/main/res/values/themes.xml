@@ -4,8 +4,8 @@
         <!-- Light Theme Colors -->
         <item name="colorPrimary">@color/neon_purple</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/neon_purple</item>
-        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSecondary">@color/neon_cyan</item>
+        <item name="colorOnSecondary">@color/black</item>
         <item name="colorTertiary">@color/neon_pink</item>
 
         <item name="android:statusBarColor">@color/bg_light_soft</item>

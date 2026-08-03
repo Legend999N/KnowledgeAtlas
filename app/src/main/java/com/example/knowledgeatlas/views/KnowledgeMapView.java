@@ -12,6 +12,7 @@ import androidx.annotation.Nullable;
 
 import com.example.knowledgeatlas.models.Topic;
 
+import android.view.ScaleGestureDetector;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -28,6 +29,8 @@ public class KnowledgeMapView extends View {
     private Map<Integer, Node> nodeMap = new HashMap<>();
     
     private float offsetX = 0, offsetY = 0;
+    private float scaleFactor = 1.0f;
+    private ScaleGestureDetector scaleGestureDetector;
     private float lastTouchX, lastTouchY;
     private float startTouchX, startTouchY;
     private boolean isMapDragging = false;
@@ -77,6 +80,7 @@ public class KnowledgeMapView extends View {
         }
 
         touchSlop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
+        scaleGestureDetector = new ScaleGestureDetector(getContext(), new ScaleListener());
 
         nodePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         nodePaint.setColor(accentColor);
@@ -182,6 +186,7 @@ public class KnowledgeMapView extends View {
 
         canvas.save();
         canvas.translate(offsetX, offsetY);
+        canvas.scale(scaleFactor, scaleFactor);
 
         updatePhysics();
 
@@ -208,17 +213,26 @@ public class KnowledgeMapView extends View {
     }
 
     private void updatePhysics() {
+        float cx = getWidth() / 2f;
+        float cy = getHeight() / 2f;
+
         for (Node nodeA : nodes) {
+            // Center force - pull everything slightly to center to prevent drift
+            float dcx = cx - nodeA.x;
+            float dcy = cy - nodeA.y;
+            nodeA.vx += dcx * 0.001f;
+            nodeA.vy += dcy * 0.001f;
+
             // Repulsion
             for (Node nodeB : nodes) {
                 if (nodeA == nodeB) continue;
                 float dx = nodeA.x - nodeB.x;
                 float dy = nodeA.y - nodeB.y;
                 float dist = (float) Math.sqrt(dx * dx + dy * dy);
-                float minDist = 250f;
+                float minDist = 300f; // Increased repulsion distance
                 
                 if (dist < minDist) {
-                    float force = (minDist - dist) * 0.05f;
+                    float force = (minDist - dist) * 0.08f;
                     nodeA.vx += (dist == 0 ? (float)(Math.random() - 0.5) : dx / dist) * force;
                     nodeA.vy += (dist == 0 ? (float)(Math.random() - 0.5) : dy / dist) * force;
                 }
@@ -241,10 +255,23 @@ public class KnowledgeMapView extends View {
         for (Node node : nodes) {
             if (node == draggedNode) continue;
             
-            // Fix root node at center
+            // Handle roots
             if (node.parent == null) {
-                node.x = getWidth() / 2f;
-                node.y = getHeight() / 2f;
+                List<Node> roots = new ArrayList<>();
+                for (Node n : nodes) if (n.parent == null) roots.add(n);
+                
+                int index = roots.indexOf(node);
+                int count = roots.size();
+                
+                if (count > 1) {
+                    float radius = Math.min(getWidth(), getHeight()) * 0.25f;
+                    double angle = 2 * Math.PI * index / count;
+                    node.x = cx + (float) Math.cos(angle) * radius;
+                    node.y = cy + (float) Math.sin(angle) * radius;
+                } else {
+                    node.x = cx;
+                    node.y = cy;
+                }
                 node.vx = 0;
                 node.vy = 0;
                 continue;
@@ -259,10 +286,12 @@ public class KnowledgeMapView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        scaleGestureDetector.onTouchEvent(event);
+        
         float x = event.getX();
         float y = event.getY();
 
-        switch (event.getAction()) {
+        switch (event.getAction() & MotionEvent.ACTION_MASK) {
             case MotionEvent.ACTION_DOWN:
                 touchStartTime = System.currentTimeMillis();
                 startTouchX = x;
@@ -270,7 +299,12 @@ public class KnowledgeMapView extends View {
                 lastTouchX = x;
                 lastTouchY = y;
                 hasMovedSignificant = false;
-                draggedNode = findNodeAt(x - offsetX, y - offsetY);
+                
+                // Adjust for scale and offset
+                float transformedX = (x - offsetX) / scaleFactor;
+                float transformedY = (y - offsetY) / scaleFactor;
+                
+                draggedNode = findNodeAt(transformedX, transformedY);
                 // Prevent dragging the root node
                 if (draggedNode != null && draggedNode.parent == null) {
                     draggedNode = null;
@@ -279,6 +313,8 @@ public class KnowledgeMapView extends View {
                 break;
 
             case MotionEvent.ACTION_MOVE:
+                if (scaleGestureDetector.isInProgress()) break;
+                
                 float dx = x - lastTouchX;
                 float dy = y - lastTouchY;
                 
@@ -287,8 +323,8 @@ public class KnowledgeMapView extends View {
                 }
 
                 if (draggedNode != null) {
-                    draggedNode.x += dx;
-                    draggedNode.y += dy;
+                    draggedNode.x += dx / scaleFactor;
+                    draggedNode.y += dy / scaleFactor;
                 } else if (isMapDragging) {
                     offsetX += dx;
                     offsetY += dy;
@@ -315,10 +351,20 @@ public class KnowledgeMapView extends View {
         return true;
     }
 
+    private class ScaleListener extends ScaleGestureDetector.SimpleOnScaleGestureListener {
+        @Override
+        public boolean onScale(ScaleGestureDetector detector) {
+            scaleFactor *= detector.getScaleFactor();
+            scaleFactor = Math.max(0.3f, Math.min(scaleFactor, 3.0f));
+            invalidate();
+            return true;
+        }
+    }
+
     private void clampOffsets() {
         // Limit how far the map can be panned
-        float maxScrollX = getWidth() * 0.8f;
-        float maxScrollY = getHeight() * 0.8f;
+        float maxScrollX = getWidth() * 1.5f;
+        float maxScrollY = getHeight() * 1.5f;
         
         if (offsetX > maxScrollX) offsetX = maxScrollX;
         if (offsetX < -maxScrollX) offsetX = -maxScrollX;

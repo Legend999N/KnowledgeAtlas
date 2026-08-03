@@ -17,6 +17,7 @@ public class Topic {
     public boolean isFavorite;
     public boolean isCompleted;
     public int progress; // Added progress field
+    public String localFiles; // Paths to local files (PDF/Images) separated by |
 
     public Topic(String title, String description, String notes, String resources, int categoryId, Integer parentTopicId, String userId) {
         this.title = title;

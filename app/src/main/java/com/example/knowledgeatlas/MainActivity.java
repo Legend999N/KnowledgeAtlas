@@ -125,12 +125,11 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         Fragment selectedFragment = null;
 
         if (id == R.id.nav_home) {
-            selectedFragment = new HomeFragment();
             bottomNavigationView.setSelectedItemId(R.id.nav_home);
+            // The bottom nav listener will handle fragment selection
         } else if (id == R.id.nav_favorites) {
             selectedFragment = new FavoritesFragment();
         } else if (id == R.id.nav_statistics) {
-            selectedFragment = new ProgressFragment();
             bottomNavigationView.setSelectedItemId(R.id.nav_progress);
         } else if (id == R.id.nav_logout) {
             FirebaseAuth.getInstance().signOut();

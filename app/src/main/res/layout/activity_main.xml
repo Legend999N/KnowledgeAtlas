@@ -20,7 +20,7 @@
             android:background="?attr/colorPrimary"
             app:layout_constraintTop_toTopOf="parent"
             app:title="Knowledge Atlas"
-            app:titleTextColor="@color/white"
+            app:titleTextColor="?attr/colorOnPrimary"
             app:logo="@drawable/logo"
             app:logoDescription="App Logo" />
 

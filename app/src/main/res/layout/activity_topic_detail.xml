@@ -3,28 +3,28 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_deep_blue">
+    android:background="?android:attr/windowBackground">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/bg_deep_blue">
+        android:background="?android:attr/windowBackground">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar_detail"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             app:title="Topic Details"
-            app:titleTextColor="@color/neon_cyan" />
+            app:titleTextColor="?attr/colorPrimary" />
 
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tab_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/bg_deep_blue"
-            app:tabIndicatorColor="@color/neon_purple"
-            app:tabSelectedTextColor="@color/neon_purple"
-            app:tabTextColor="@color/text_secondary" />
+            android:background="?android:attr/windowBackground"
+            app:tabIndicatorColor="?attr/colorPrimary"
+            app:tabSelectedTextColor="?attr/colorPrimary"
+            app:tabTextColor="?android:attr/textColorSecondary" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -43,7 +43,7 @@
         android:text="Mark Learned"
         android:textColor="@color/white"
         app:backgroundTint="@color/neon_purple"
-        app:icon="@android:drawable/ic_menu_edit"
+        app:icon="@android:drawable/checkbox_on_background"
         app:iconTint="@color/white" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

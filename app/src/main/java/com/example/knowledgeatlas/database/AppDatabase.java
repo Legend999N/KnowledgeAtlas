@@ -9,7 +9,7 @@ import androidx.room.RoomDatabase;
 import com.example.knowledgeatlas.models.Category;
 import com.example.knowledgeatlas.models.Topic;
 
-@Database(entities = {Topic.class, Category.class}, version = 4)
+@Database(entities = {Topic.class, Category.class}, version = 5)
 public abstract class AppDatabase extends RoomDatabase {
     private static AppDatabase instance;
 

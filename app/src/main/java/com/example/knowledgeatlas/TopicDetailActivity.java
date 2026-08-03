@@ -91,11 +91,12 @@ public class TopicDetailActivity extends AppCompatActivity {
                 String desc = currentTopic != null ? currentTopic.description : "";
                 String notes = currentTopic != null ? currentTopic.notes : "";
                 String res = currentTopic != null ? currentTopic.resources : "";
+                String locals = currentTopic != null ? currentTopic.localFiles : "";
                 
                 switch (position) {
                     case 0: return OverviewFragment.newInstance(desc);
                     case 1: return NotesFragment.newInstance(notes);
-                    case 2: return ResourcesFragment.newInstance(res);
+                    case 2: return ResourcesFragment.newInstance(res, locals);
                     default: return OverviewFragment.newInstance(desc);
                 }
             }
