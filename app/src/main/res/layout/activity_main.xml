@@ -36,8 +36,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?android:attr/windowBackground"
-            app:itemIconTint="@color/neon_purple"
-            app:itemTextColor="@color/neon_purple"
+            app:itemIconTint="?attr/colorPrimary"
+            app:itemTextColor="?attr/colorPrimary"
             app:layout_constraintBottom_toBottomOf="parent"
             app:menu="@menu/bottom_nav_menu" />
 
@@ -50,7 +50,7 @@
         android:layout_gravity="start"
         android:background="?android:attr/windowBackground"
         app:headerLayout="@layout/nav_header"
-        app:itemIconTint="@color/neon_purple"
+        app:itemIconTint="?attr/colorPrimary"
         app:itemTextColor="?android:attr/textColorPrimary"
         app:menu="@menu/drawer_menu" />
 

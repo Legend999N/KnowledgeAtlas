@@ -117,6 +117,14 @@ public class TopicDetailActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (currentTopic != null) {
+            loadTopicDetails(currentTopic.title);
+        }
+    }
+
+    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_topic_detail, menu);
         return true;
@@ -130,8 +138,6 @@ public class TopicDetailActivity extends AppCompatActivity {
                 Intent intent = new Intent(this, AddTopicActivity.class);
                 intent.putExtra("EDIT_TOPIC_ID", currentTopic.id);
                 startActivity(intent);
-                finish(); // Finish so we reload when coming back if we chose to. 
-                // Or just rely on onResume in AtlasFragment.
             }
             return true;
         } else if (id == R.id.action_delete) {

@@ -41,13 +41,13 @@ public class KnowledgeMapView extends View {
     private float touchSlop;
     private static final long LONG_PRESS_THRESHOLD = 500;
 
-    private static final float NODE_RADIUS_ROOT = 120;
-    private static final float NODE_RADIUS_CHILD = 60;
-    private static final float NODE_RADIUS_GRANDCHILD = 40;
+    private static final float NODE_RADIUS_ROOT = 130;
+    private static final float NODE_RADIUS_CHILD = 70;
+    private static final float NODE_RADIUS_GRANDCHILD = 50;
     
-    private static final float SPRING_K = 0.04f;
-    private static final float DAMPING = 0.7f;
-    private static final float TARGET_DIST = 400f;
+    private static final float SPRING_K = 0.03f; // Softer springs
+    private static final float DAMPING = 0.6f; // More damping for stability
+    private static final float TARGET_DIST = 450f; // More breathing room
 
     public KnowledgeMapView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);

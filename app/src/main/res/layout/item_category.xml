@@ -8,7 +8,7 @@
     app:cardBackgroundColor="?attr/colorSurface"
     app:cardCornerRadius="16dp"
     app:cardElevation="4dp"
-    app:strokeColor="@color/neon_purple"
+    app:strokeColor="?attr/colorPrimary"
     app:strokeWidth="1dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -54,7 +54,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="75%"
-            android:textColor="@color/neon_purple"
+            android:textColor="?attr/colorPrimary"
             android:textSize="16sp"
             android:textStyle="bold"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -68,7 +68,7 @@
             android:layout_height="4dp"
             android:layout_marginTop="8dp"
             android:progress="75"
-            android:progressTint="@color/neon_purple"
+            android:progressTint="?attr/colorPrimary"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="@id/text_category_name"
             app:layout_constraintTop_toBottomOf="@id/text_topic_count" />
