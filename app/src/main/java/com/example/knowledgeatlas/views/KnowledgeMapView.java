@@ -257,6 +257,8 @@ public class KnowledgeMapView extends View {
             
             // Handle roots
             if (node.parent == null) {
+                if (getWidth() == 0 || getHeight() == 0) continue;
+
                 List<Node> roots = new ArrayList<>();
                 for (Node n : nodes) if (n.parent == null) roots.add(n);
                 
@@ -264,7 +266,7 @@ public class KnowledgeMapView extends View {
                 int count = roots.size();
                 
                 if (count > 1) {
-                    float radius = Math.min(getWidth(), getHeight()) * 0.25f;
+                    float radius = Math.min(getWidth(), getHeight()) * 0.35f;
                     double angle = 2 * Math.PI * index / count;
                     node.x = cx + (float) Math.cos(angle) * radius;
                     node.y = cy + (float) Math.sin(angle) * radius;

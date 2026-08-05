@@ -75,7 +75,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             Fragment selectedFragment = null;
             int itemId = item.getItemId();
             if (itemId == R.id.nav_home) {
-                selectedFragment = new HomeFragment();
+                selectedFragment = new com.example.knowledgeatlas.fragments.HomeFragment();
             } else if (itemId == R.id.nav_atlas) {
                 selectedFragment = new AtlasFragment();
             } else if (itemId == R.id.nav_search) {
@@ -87,9 +87,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             }
 
             if (selectedFragment != null) {
-                getSupportFragmentManager().beginTransaction()
-                        .replace(R.id.nav_host_fragment, selectedFragment)
-                        .commit();
+                replaceFragment(selectedFragment);
             }
             return true;
         });
@@ -137,18 +135,13 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
         
-        if (id == R.id.nav_dashboard) {
+        if (id == R.id.nav_dashboard || id == R.id.nav_home) {
+            // Both "Home" and "Dashboard" in side drawer go to Cards Activity
             startActivity(new Intent(this, DashboardActivity.class));
-        } else if (id == R.id.nav_home) {
-            bottomNavigationView.setSelectedItemId(R.id.nav_home);
-            getSupportFragmentManager().beginTransaction()
-                    .replace(R.id.nav_host_fragment, new HomeFragment())
-                    .commit();
+        } else if (id == R.id.nav_home_drawer) {
+            bottomNavigationView.setSelectedItemId(R.id.nav_atlas);
         } else if (id == R.id.nav_favorites) {
-            bottomNavigationView.setSelectedItemId(R.id.nav_profile); // Sync UI state roughly
-            getSupportFragmentManager().beginTransaction()
-                    .replace(R.id.nav_host_fragment, new FavoritesFragment())
-                    .commit();
+            replaceFragment(new FavoritesFragment());
         } else if (id == R.id.nav_statistics) {
             bottomNavigationView.setSelectedItemId(R.id.nav_progress);
         } else if (id == R.id.nav_settings) {
@@ -165,6 +158,14 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
         drawerLayout.closeDrawer(GravityCompat.START);
         return true;
+    }
+
+    private void replaceFragment(Fragment fragment) {
+        if (fragment != null) {
+            getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.nav_host_fragment, fragment)
+                    .commit();
+        }
     }
 
     private void showExitConfirmation() {

@@ -51,7 +51,9 @@ public class DashboardActivity extends AppCompatActivity {
             List<Topic> all = AppDatabase.getInstance(this).topicDao().getAllTopics(userId);
             List<Topic> nonRoots = new ArrayList<>();
             for (Topic t : all) {
-                if (t.parentTopicId != null) nonRoots.add(t);
+                if (t.parentTopicId != null) {
+                    nonRoots.add(t);
+                }
             }
 
             AppExecutors.getInstance().mainThread().execute(() -> {

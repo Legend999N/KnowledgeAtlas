@@ -1,5 +1,6 @@
 package com.example.knowledgeatlas.fragments;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -51,7 +52,9 @@ public class HomeFragment extends Fragment {
         if (userId == null) return;
 
         AppExecutors.getInstance().diskIO().execute(() -> {
-            AppDatabase db = AppDatabase.getInstance(getContext());
+            Context context = getContext();
+            if (context == null) return;
+            AppDatabase db = AppDatabase.getInstance(context);
             if (db == null) return;
 
             // Fetch all topics for this user
@@ -65,7 +68,7 @@ public class HomeFragment extends Fragment {
                     // Count children
                     int childCount = 0;
                     for (Topic t : allTopics) {
-                        if (topic.id == t.parentTopicId) childCount++;
+                        if (t.parentTopicId != null && topic.id == t.parentTopicId) childCount++;
                     }
                     
                     Category cat = new Category(topic.title, "default_icon", childCount, topic.progress, userId);
