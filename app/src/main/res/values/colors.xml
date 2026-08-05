@@ -34,4 +34,18 @@
     <color name="bg_dark_surface">#161B33</color>
     <color name="text_main_dark">#F0F0F0</color>
     <color name="text_sub_dark">#B0B0B0</color>
+
+    <!-- Theme Variations -->
+    <!-- Ocean -->
+    <color name="ocean_primary">#0077BE</color>
+    <color name="ocean_secondary">#00A3E0</color>
+    <!-- Forest -->
+    <color name="forest_primary">#2D5A27</color>
+    <color name="forest_secondary">#78AB46</color>
+    <!-- Sunset -->
+    <color name="sunset_primary">#E65100</color>
+    <color name="sunset_secondary">#FFB300</color>
+    <!-- Royal -->
+    <color name="royal_primary">#4B0082</color>
+    <color name="royal_secondary">#FFD700</color>
 </resources>

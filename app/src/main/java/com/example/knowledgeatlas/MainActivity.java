@@ -26,6 +26,7 @@ import com.example.knowledgeatlas.fragments.ProgressFragment;
 import com.example.knowledgeatlas.fragments.SearchFragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationView;
+import com.example.knowledgeatlas.utils.ThemeUtils;
 
 public class MainActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener {
 
@@ -34,6 +35,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ThemeUtils.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
@@ -124,13 +126,16 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         int id = item.getItemId();
         
         if (id == R.id.nav_home) {
-            bottomNavigationView.setSelectedItemId(R.id.nav_home);
+            // Side drawer home could go to a special Dashboard Activity
+            startActivity(new Intent(this, DashboardActivity.class));
         } else if (id == R.id.nav_favorites) {
             getSupportFragmentManager().beginTransaction()
                     .replace(R.id.nav_host_fragment, new FavoritesFragment())
                     .commit();
         } else if (id == R.id.nav_statistics) {
             bottomNavigationView.setSelectedItemId(R.id.nav_progress);
+        } else if (id == R.id.nav_settings) {
+            startActivity(new Intent(this, SettingsActivity.class));
         } else if (id == R.id.nav_logout) {
             FirebaseAuth.getInstance().signOut();
             Intent intent = new Intent(MainActivity.this, LoginActivity.class);
@@ -138,10 +143,19 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             startActivity(intent);
             finish();
         } else if (id == R.id.nav_exit) {
-            finish();
+            showExitConfirmation();
         }
 
         drawerLayout.closeDrawer(GravityCompat.START);
         return true;
+    }
+
+    private void showExitConfirmation() {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Exit App")
+                .setMessage("Are you sure you want to exit?")
+                .setPositiveButton("Yes", (dialog, which) -> finish())
+                .setNegativeButton("No", null)
+                .show();
     }
 }

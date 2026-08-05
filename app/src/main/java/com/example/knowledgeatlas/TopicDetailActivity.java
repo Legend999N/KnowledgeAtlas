@@ -38,6 +38,7 @@ public class TopicDetailActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        com.example.knowledgeatlas.utils.ThemeUtils.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_topic_detail);
 
@@ -151,6 +152,9 @@ public class TopicDetailActivity extends AppCompatActivity {
                 startActivity(intent);
             }
             return true;
+        } else if (id == R.id.action_favorite) {
+            toggleFavorite(item);
+            return true;
         } else if (id == R.id.action_delete) {
             if (currentTopic != null) {
                 showDeleteConfirmation();
@@ -158,6 +162,32 @@ public class TopicDetailActivity extends AppCompatActivity {
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void toggleFavorite(MenuItem item) {
+        if (currentTopic == null) return;
+        currentTopic.isFavorite = !currentTopic.isFavorite;
+        
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            AppDatabase.getInstance(this).topicDao().updateTopic(currentTopic);
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                updateFavoriteIcon(item);
+                Toast.makeText(this, currentTopic.isFavorite ? "Added to Favorites" : "Removed from Favorites", Toast.LENGTH_SHORT).show();
+            });
+        });
+    }
+
+    private void updateFavoriteIcon(MenuItem item) {
+        if (currentTopic != null && item != null) {
+            item.setIcon(currentTopic.isFavorite ? android.R.drawable.btn_star_big_on : android.R.drawable.btn_star_big_off);
+        }
+    }
+
+    @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        MenuItem favItem = menu.findItem(R.id.action_favorite);
+        updateFavoriteIcon(favItem);
+        return super.onPrepareOptionsMenu(menu);
     }
 
     private void showDeleteConfirmation() {
