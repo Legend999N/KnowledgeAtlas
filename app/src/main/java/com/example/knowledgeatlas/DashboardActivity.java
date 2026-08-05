@@ -30,6 +30,12 @@ public class DashboardActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_dashboard);
 
+        androidx.appcompat.widget.Toolbar toolbar = findViewById(R.id.toolbar_dashboard);
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+
         viewPager = findViewById(R.id.pager_dashboard);
         textNoTopics = findViewById(R.id.text_no_topics);
 
@@ -61,21 +67,33 @@ public class DashboardActivity extends AppCompatActivity {
     }
 
     private void setupViewPager(List<Topic> topics) {
-        TopicAdapter adapter = new TopicAdapter(topics, topic -> {
-            // Optional: Click to see detail
+        com.example.knowledgeatlas.adapters.DashboardAdapter adapter = new com.example.knowledgeatlas.adapters.DashboardAdapter(topics, topic -> {
+            android.content.Intent intent = new android.content.Intent(this, TopicDetailActivity.class);
+            intent.putExtra("TOPIC_TITLE", topic.title);
+            startActivity(intent);
         });
         viewPager.setAdapter(adapter);
 
-        // Flipper / Professional Page Transformer
+        // Professional Page Transformer
         CompositePageTransformer transformer = new CompositePageTransformer();
         transformer.addTransformer(new MarginPageTransformer(40));
         transformer.addTransformer((page, position) -> {
             float r = 1 - Math.abs(position);
             page.setScaleY(0.85f + r * 0.15f);
-            page.setAlpha(0.5f + r * 0.5f);
+            page.setAlpha(0.3f + r * 0.7f);
             page.setRotationY(position * -30);
+            
+            // Flipper depth effect
+            page.setTranslationZ(r * 10);
         });
 
         viewPager.setPageTransformer(transformer);
+        viewPager.setOffscreenPageLimit(3);
+    }
+
+    @Override
+    public boolean onSupportNavigateUp() {
+        onBackPressed();
+        return true;
     }
 }

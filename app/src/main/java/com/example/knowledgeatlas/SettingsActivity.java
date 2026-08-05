@@ -18,6 +18,9 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -30,17 +33,41 @@ public class SettingsActivity extends AppCompatActivity {
             new ActivityResultContracts.GetContent(),
             uri -> {
                 if (uri != null) {
-                    selectedImageUri = uri;
-                    imageProfile.setImageURI(uri);
+                    saveProfileImageLocally(uri);
                 }
             }
     );
+
+    private void saveProfileImageLocally(Uri uri) {
+        try {
+            File file = new File(getFilesDir(), "profile_photo.jpg");
+            InputStream is = getContentResolver().openInputStream(uri);
+            FileOutputStream fos = new FileOutputStream(file);
+            byte[] buffer = new byte[1024];
+            int read;
+            while ((read = is.read(buffer)) != -1) {
+                fos.write(buffer, 0, read);
+            }
+            is.close();
+            fos.close();
+            selectedImageUri = Uri.fromFile(file);
+            imageProfile.setImageURI(selectedImageUri);
+        } catch (Exception e) {
+            Toast.makeText(this, "Failed to load image", Toast.LENGTH_SHORT).show();
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         ThemeUtils.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
+
+        androidx.appcompat.widget.Toolbar toolbar = findViewById(R.id.toolbar_settings);
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
 
         editName = findViewById(R.id.edit_settings_name);
         imageProfile = findViewById(R.id.image_settings_profile);
@@ -52,7 +79,11 @@ public class SettingsActivity extends AppCompatActivity {
         if (user != null) {
             editName.setText(user.getDisplayName());
             if (user.getPhotoUrl() != null) {
-                imageProfile.setImageURI(user.getPhotoUrl());
+                try {
+                    imageProfile.setImageURI(user.getPhotoUrl());
+                } catch (Exception e) {
+                    imageProfile.setImageResource(R.drawable.logo);
+                }
             }
         }
 
@@ -106,5 +137,11 @@ public class SettingsActivity extends AppCompatActivity {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
+    }
+
+    @Override
+    public boolean onSupportNavigateUp() {
+        onBackPressed();
+        return true;
     }
 }

@@ -1,145 +1,156 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:attr/windowBackground">
 
-    <LinearLayout
+    <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="24dp">
+        android:layout_height="wrap_content">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Settings"
-            android:textColor="?attr/colorPrimary"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar_settings"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:background="?attr/colorPrimary"
+            app:title="Settings"
+            app:titleTextColor="?attr/colorOnPrimary" />
+    </com.google.android.material.appbar.AppBarLayout>
 
-        <com.google.android.material.card.MaterialCardView
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            app:cardBackgroundColor="?attr/colorSurface"
-            app:cardCornerRadius="16dp">
+            android:orientation="vertical"
+            android:padding="24dp">
 
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:padding="16dp">
+                app:cardBackgroundColor="?attr/colorSurface"
+                app:cardCornerRadius="16dp">
 
-                <com.google.android.material.imageview.ShapeableImageView
-                    android:id="@+id/image_settings_profile"
-                    android:layout_width="100dp"
-                    android:layout_height="100dp"
-                    android:padding="2dp"
-                    android:src="@drawable/logo"
-                    app:shapeAppearanceOverlay="@style/CircleImage"
-                    app:strokeColor="?attr/colorSecondary"
-                    app:strokeWidth="2dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/button_change_photo"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Change Photo" />
-
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:hint="Display Name">
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/edit_settings_name"
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/image_settings_profile"
+                        android:layout_width="100dp"
+                        android:layout_height="100dp"
+                        android:padding="2dp"
+                        android:src="@drawable/logo"
+                        app:shapeAppearanceOverlay="@style/CircleImage"
+                        app:strokeColor="?attr/colorSecondary"
+                        app:strokeWidth="2dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/button_change_photo"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Change Photo" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:hint="Display Name">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/edit_settings_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="?android:attr/textColorPrimary" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:text="Appearance"
+                android:textColor="?android:attr/textColorSecondary"
+                android:textStyle="bold" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                app:cardBackgroundColor="?attr/colorSurface"
+                app:cardCornerRadius="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Choose Theme Color"
                         android:textColor="?android:attr/textColorPrimary" />
-                </com.google.android.material.textfield.TextInputLayout>
 
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+                    <RadioGroup
+                        android:id="@+id/radio_group_themes"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="Appearance"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textStyle="bold" />
+                        <RadioButton
+                            android:id="@+id/radio_neon"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Neon (Default)" />
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            app:cardBackgroundColor="?attr/colorSurface"
-            app:cardCornerRadius="16dp">
+                        <RadioButton
+                            android:id="@+id/radio_ocean"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Ocean Blue" />
 
-            <LinearLayout
+                        <RadioButton
+                            android:id="@+id/radio_forest"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Forest Green" />
+
+                        <RadioButton
+                            android:id="@+id/radio_sunset"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Sunset Orange" />
+
+                        <RadioButton
+                            android:id="@+id/radio_royal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Royal Purple" />
+                    </RadioGroup>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/button_settings_save"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:layout_height="56dp"
+                android:layout_marginTop="32dp"
+                android:text="SAVE SETTINGS"
+                app:cornerRadius="12dp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Choose Theme Color"
-                    android:textColor="?android:attr/textColorPrimary" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
-                <RadioGroup
-                    android:id="@+id/radio_group_themes"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp">
-
-                    <RadioButton
-                        android:id="@+id/radio_neon"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Neon (Default)" />
-
-                    <RadioButton
-                        android:id="@+id/radio_ocean"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Ocean Blue" />
-
-                    <RadioButton
-                        android:id="@+id/radio_forest"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Forest Green" />
-
-                    <RadioButton
-                        android:id="@+id/radio_sunset"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Sunset Orange" />
-
-                    <RadioButton
-                        android:id="@+id/radio_royal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Royal Purple" />
-                </RadioGroup>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/button_settings_save"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="32dp"
-            android:text="SAVE SETTINGS"
-            app:cornerRadius="12dp" />
-
-    </LinearLayout>
-</androidx.core.widget.NestedScrollView>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

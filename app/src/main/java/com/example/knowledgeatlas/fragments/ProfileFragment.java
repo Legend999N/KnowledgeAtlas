@@ -43,6 +43,12 @@ public class ProfileFragment extends Fragment {
             nameText.setText(user.getDisplayName() != null && !user.getDisplayName().isEmpty() ? user.getDisplayName() : "Knowledge Seeker");
             emailText.setText(user.getEmail());
             
+            if (user.getPhotoUrl() != null) {
+                profileImage.setImageURI(user.getPhotoUrl());
+            } else {
+                profileImage.setImageResource(R.drawable.logo);
+            }
+            
             loadStats(view, user.getUid());
         }
 

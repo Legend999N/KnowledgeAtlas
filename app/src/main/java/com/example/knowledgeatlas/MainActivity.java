@@ -15,6 +15,7 @@ import androidx.fragment.app.Fragment;
 import android.view.Menu;
 import android.content.Intent;
 import android.widget.TextView;
+import android.widget.ImageView;
 import android.view.View;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -41,6 +42,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayShowTitleEnabled(false);
+        }
 
         drawerLayout = findViewById(R.id.drawer_layout);
         NavigationView navigationView = findViewById(R.id.navigation_view);
@@ -50,7 +54,14 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         if (user != null && navigationView.getHeaderCount() > 0) {
             View headerView = navigationView.getHeaderView(0);
             TextView emailText = headerView.findViewById(R.id.text_header_email);
+            ImageView profileImage = headerView.findViewById(R.id.image_header_profile);
+            
             emailText.setText(user.getEmail());
+            if (user.getPhotoUrl() != null) {
+                profileImage.setImageURI(user.getPhotoUrl());
+            } else {
+                profileImage.setImageResource(R.drawable.logo);
+            }
         }
 
         ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(this, drawerLayout, toolbar,
@@ -125,9 +136,11 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
         
-        if (id == R.id.nav_home) {
-            // Side drawer home could go to a special Dashboard Activity
+        if (id == R.id.nav_dashboard) {
+            // Side drawer dashboard goes to Dashboard Activity
             startActivity(new Intent(this, DashboardActivity.class));
+        } else if (id == R.id.nav_home) {
+            bottomNavigationView.setSelectedItemId(R.id.nav_home);
         } else if (id == R.id.nav_favorites) {
             getSupportFragmentManager().beginTransaction()
                     .replace(R.id.nav_host_fragment, new FavoritesFragment())
