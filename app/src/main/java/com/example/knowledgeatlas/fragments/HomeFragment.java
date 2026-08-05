@@ -72,12 +72,14 @@ public class HomeFragment extends Fragment {
             }
 
             AppExecutors.getInstance().mainThread().execute(() -> {
-                CategoryAdapter adapter = new CategoryAdapter(displayCategories, category -> {
-                    Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
-                    intent.putExtra("TOPIC_TITLE", category.name);
-                    startActivity(intent);
-                });
-                recyclerView.setAdapter(adapter);
+                if (isAdded() && getContext() != null) {
+                    CategoryAdapter adapter = new CategoryAdapter(displayCategories, category -> {
+                        Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
+                        intent.putExtra("TOPIC_TITLE", category.name);
+                        startActivity(intent);
+                    });
+                    recyclerView.setAdapter(adapter);
+                }
             });
         });
     }

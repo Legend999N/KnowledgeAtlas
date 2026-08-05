@@ -137,16 +137,22 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         int id = item.getItemId();
         
         if (id == R.id.nav_dashboard) {
-            // Side drawer dashboard goes to Dashboard Activity
             startActivity(new Intent(this, DashboardActivity.class));
         } else if (id == R.id.nav_home) {
             bottomNavigationView.setSelectedItemId(R.id.nav_home);
+            getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.nav_host_fragment, new HomeFragment())
+                    .commit();
         } else if (id == R.id.nav_favorites) {
+            bottomNavigationView.setSelectedItemId(R.id.nav_profile); // Dummy sync or leave as is
             getSupportFragmentManager().beginTransaction()
                     .replace(R.id.nav_host_fragment, new FavoritesFragment())
                     .commit();
         } else if (id == R.id.nav_statistics) {
             bottomNavigationView.setSelectedItemId(R.id.nav_progress);
+            getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.nav_host_fragment, new ProgressFragment())
+                    .commit();
         } else if (id == R.id.nav_settings) {
             startActivity(new Intent(this, SettingsActivity.class));
         } else if (id == R.id.nav_logout) {
