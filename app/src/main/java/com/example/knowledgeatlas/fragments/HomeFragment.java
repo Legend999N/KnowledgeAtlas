@@ -52,6 +52,8 @@ public class HomeFragment extends Fragment {
 
         AppExecutors.getInstance().diskIO().execute(() -> {
             AppDatabase db = AppDatabase.getInstance(getContext());
+            if (db == null) return;
+
             // Fetch all topics for this user
             List<Topic> allTopics = db.topicDao().getAllTopics(userId);
             

@@ -56,10 +56,11 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             TextView emailText = headerView.findViewById(R.id.text_header_email);
             ImageView profileImage = headerView.findViewById(R.id.image_header_profile);
             
-            emailText.setText(user.getEmail());
-            if (user.getPhotoUrl() != null) {
-                profileImage.setImageURI(user.getPhotoUrl());
-            } else {
+            if (emailText != null) {
+                emailText.setText(user.getEmail());
+            }
+            if (profileImage != null) {
+                // Use default logo to avoid permission crashes for now
                 profileImage.setImageResource(R.drawable.logo);
             }
         }
@@ -108,7 +109,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
         // Default fragment
         if (savedInstanceState == null) {
-            bottomNavigationView.setSelectedItemId(R.id.nav_atlas);
+            bottomNavigationView.setSelectedItemId(R.id.nav_home);
         }
     }
 
@@ -144,15 +145,12 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
                     .replace(R.id.nav_host_fragment, new HomeFragment())
                     .commit();
         } else if (id == R.id.nav_favorites) {
-            bottomNavigationView.setSelectedItemId(R.id.nav_profile); // Dummy sync or leave as is
+            bottomNavigationView.setSelectedItemId(R.id.nav_profile); // Sync UI state roughly
             getSupportFragmentManager().beginTransaction()
                     .replace(R.id.nav_host_fragment, new FavoritesFragment())
                     .commit();
         } else if (id == R.id.nav_statistics) {
             bottomNavigationView.setSelectedItemId(R.id.nav_progress);
-            getSupportFragmentManager().beginTransaction()
-                    .replace(R.id.nav_host_fragment, new ProgressFragment())
-                    .commit();
         } else if (id == R.id.nav_settings) {
             startActivity(new Intent(this, SettingsActivity.class));
         } else if (id == R.id.nav_logout) {

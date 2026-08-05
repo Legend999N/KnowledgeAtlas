@@ -44,7 +44,11 @@ public class ProfileFragment extends Fragment {
             emailText.setText(user.getEmail());
             
             if (user.getPhotoUrl() != null) {
-                profileImage.setImageURI(user.getPhotoUrl());
+                try {
+                    profileImage.setImageURI(user.getPhotoUrl());
+                } catch (Exception e) {
+                    profileImage.setImageResource(R.drawable.logo);
+                }
             } else {
                 profileImage.setImageResource(R.drawable.logo);
             }
