@@ -36,16 +36,21 @@ public class ProgressFragment extends Fragment {
             List<Topic> topics = AppDatabase.getInstance(getContext()).topicDao().getAllTopics(userId);
             int total = topics.size();
             int completed = 0;
-            for (Topic t : topics) if (t.isCompleted) completed++;
+            float totalProgress = 0;
+            
+            for (Topic t : topics) {
+                if (t.isCompleted) completed++;
+                totalProgress += t.progress;
+            }
 
-            int percent = total > 0 ? (completed * 100) / total : 0;
+            int averagePercent = total > 0 ? (int)(totalProgress / total) : 0;
 
             int finalCompleted = completed;
             int finalTotal = total;
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (isAdded()) {
-                    ((TextView) view.findViewById(R.id.text_progress_percent)).setText(percent + "%");
-                    ((ProgressBar) view.findViewById(R.id.progress_overall)).setProgress(percent);
+                    ((TextView) view.findViewById(R.id.text_progress_percent)).setText(averagePercent + "%");
+                    ((ProgressBar) view.findViewById(R.id.progress_overall)).setProgress(averagePercent);
                     ((TextView) view.findViewById(R.id.text_topics_done_count)).setText(String.valueOf(finalCompleted));
                     ((TextView) view.findViewById(R.id.text_total_topics_count)).setText(String.valueOf(finalTotal));
                 }

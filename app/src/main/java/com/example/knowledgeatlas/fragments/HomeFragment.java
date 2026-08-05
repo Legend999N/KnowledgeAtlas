@@ -40,6 +40,12 @@ public class HomeFragment extends Fragment {
         return view;
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadCategories();
+    }
+
     private void loadCategories() {
         String userId = FirebaseAuth.getInstance().getUid();
         if (userId == null) return;

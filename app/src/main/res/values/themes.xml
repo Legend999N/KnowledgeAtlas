@@ -1,21 +1,21 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.KnowledgeAtlas" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Light Theme Colors: Paper & Ink (Elegant Scholar) -->
-        <item name="colorPrimary">@color/primary_deep</item>
+        <!-- Neon Theme Colors -->
+        <item name="colorPrimary">@color/neon_purple</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/secondary_teal</item>
-        <item name="colorOnSecondary">@color/white</item>
-        <item name="colorTertiary">@color/accent_amber</item>
+        <item name="colorSecondary">@color/neon_cyan</item>
+        <item name="colorOnSecondary">@color/black</item>
+        <item name="colorTertiary">@color/neon_pink</item>
 
-        <item name="android:statusBarColor">@color/bg_light_paper</item>
-        <item name="android:windowBackground">@color/bg_light_paper</item>
+        <item name="android:statusBarColor">@color/bg_light_soft</item>
+        <item name="android:windowBackground">@color/bg_light_soft</item>
 
-        <item name="android:textColorPrimary">@color/text_main_light</item>
-        <item name="android:textColorSecondary">@color/text_sub_light</item>
+        <item name="android:textColorPrimary">@color/text_primary_light</item>
+        <item name="android:textColorSecondary">@color/text_secondary_light</item>
 
-        <item name="colorSurface">@color/white</item>
-        <item name="colorOnSurface">@color/text_main_light</item>
+        <item name="colorSurface">@color/bg_card_light</item>
+        <item name="colorOnSurface">@color/text_primary_light</item>
     </style>
 
     <style name="Theme.KnowledgeAtlas" parent="Base.Theme.KnowledgeAtlas" />

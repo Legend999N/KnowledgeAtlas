@@ -41,6 +41,7 @@ public class ResourcesFragment extends Fragment {
         String locals = getArguments() != null ? getArguments().getString("LOCALS") : "";
         
         textView.setText(content != null && !content.isEmpty() ? "Web Resources:\n" + content : "No web resources.");
+        android.text.util.Linkify.addLinks(textView, android.text.util.Linkify.WEB_URLS);
 
         if (locals != null && !locals.isEmpty()) {
             TextView localHeader = new TextView(getContext());

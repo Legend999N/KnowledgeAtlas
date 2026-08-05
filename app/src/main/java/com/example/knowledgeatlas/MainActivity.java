@@ -122,13 +122,13 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     @Override
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
-        Fragment selectedFragment = null;
-
+        
         if (id == R.id.nav_home) {
             bottomNavigationView.setSelectedItemId(R.id.nav_home);
-            // The bottom nav listener will handle fragment selection
         } else if (id == R.id.nav_favorites) {
-            selectedFragment = new FavoritesFragment();
+            getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.nav_host_fragment, new FavoritesFragment())
+                    .commit();
         } else if (id == R.id.nav_statistics) {
             bottomNavigationView.setSelectedItemId(R.id.nav_progress);
         } else if (id == R.id.nav_logout) {
@@ -139,12 +139,6 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             finish();
         } else if (id == R.id.nav_exit) {
             finish();
-        }
-
-        if (selectedFragment != null) {
-            getSupportFragmentManager().beginTransaction()
-                    .replace(R.id.nav_host_fragment, selectedFragment)
-                    .commit();
         }
 
         drawerLayout.closeDrawer(GravityCompat.START);

@@ -55,9 +55,20 @@ public class TopicDetailActivity extends AppCompatActivity {
             loadTopicDetails(topicTitle);
         }
 
-        findViewById(R.id.fab_mark_learned).setOnClickListener(v -> 
-            android.widget.Toast.makeText(this, "Topic Marked as Learned!", android.widget.Toast.LENGTH_SHORT).show()
-        );
+        findViewById(R.id.fab_mark_learned).setOnClickListener(v -> markAsLearned());
+    }
+
+    private void markAsLearned() {
+        if (currentTopic == null) return;
+        
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            currentTopic.isCompleted = true;
+            currentTopic.progress = 100;
+            AppDatabase.getInstance(this).topicDao().updateTopic(currentTopic);
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                Toast.makeText(this, "Topic Completed!", Toast.LENGTH_SHORT).show();
+            });
+        });
     }
 
     private void loadTopicDetails(String title) {
