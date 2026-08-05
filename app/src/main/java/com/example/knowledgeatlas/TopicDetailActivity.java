@@ -20,6 +20,7 @@ import com.example.knowledgeatlas.utils.AppExecutors;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.google.firebase.auth.FirebaseAuth;
+import android.widget.TextView;
 
 import android.view.Menu;
 import android.view.MenuItem;
@@ -46,6 +47,7 @@ public class TopicDetailActivity extends AppCompatActivity {
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setDisplayShowTitleEnabled(false);
         }
 
         viewPager = findViewById(R.id.view_pager);
@@ -88,7 +90,10 @@ public class TopicDetailActivity extends AppCompatActivity {
 
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (currentTopic != null) {
-                    getSupportActionBar().setTitle(currentTopic.title);
+                    TextView titleText = findViewById(R.id.text_detail_title);
+                    if (titleText != null) {
+                        titleText.setText(currentTopic.title);
+                    }
                     setupViewPager();
                 }
             });
