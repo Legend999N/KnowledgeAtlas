@@ -1,40 +1,75 @@
-# Knowledge Atlas 🌌
+# Knowledge Atlas
 
-I built **Knowledge Atlas** because I wanted a better way to organize my learning than just using simple lists. It’s an Android app that lets you visualize everything you’re studying as an interactive map. Instead of just "knowing" you have a lot to do, you can actually see the connections between topics and track your mastery over time.
-
----
-
-## 📸 App Preview
-
-| Global Progress | 3D Dashboard | Knowledge Map |
-| :---: | :---: | :---: |
-| ![Progress](app/src/main/res/drawable/a1.png) | ![Dashboard](app/src/main/res/drawable/a2.png) | ![Map](app/src/main/res/drawable/a3.png) |
+Knowledge Atlas is a sophisticated personal knowledge management application for the Android platform. It is designed to facilitate the visualization, organization, and tracking of complex learning paths through hierarchical data structures and interactive graphical representations. By moving beyond traditional linear list-based tracking, the application provides users with a spatial understanding of their knowledge base.
 
 ---
 
-## 🚀 What it can do
+## Core Functionalities
 
-*   **Interactive Map:** You can move nodes around, zoom in/out, and see how topics branch out from each other. I've fixed the physics so the root nodes stay organized and don't overlap.
-*   **3D Dashboard:** If you want a quick summary, there's a card-flipper dashboard that shows your progress on every topic with some cool depth animations.
-*   **Attach Everything:** You can write down detailed notes, save web links, and even upload PDFs or images from your phone directly to a topic.
-*   **Custom Themes:** I've added 5 different color schemes (Neon, Ocean, Forest, Sunset, and Royal). You can switch them anytime in the settings if you want a change of pace.
-*   **Track Growth:** The app calculates your "Knowledge Mastered" percentage by averaging the progress of every single thing you're learning.
+### Interactive Knowledge Map
+The primary feature of the application is a custom-engineered, physics-based Knowledge Map. This interactive view allows users to visualize topics as interconnected nodes. 
+- Physics Engine: Employs a repulsion and spring-mass system to automatically distribute nodes, ensuring clarity and preventing visual clutter.
+- Circular Distribution: Top-level subjects (root nodes) are automatically positioned in a balanced circular arrangement around the center of the viewport to prevent overlap.
+- Gesture Support: Includes integrated support for pinch-to-zoom and smooth panning, enabling efficient navigation of extensive data sets.
+- Node Manipulation: Non-root nodes can be dynamically repositioned via touch interaction to adjust the visual flow of the map.
 
-## 🛠️ How I built it
+### Advanced Topic Management
+The application provides a comprehensive suite of tools for managing learning content.
+- Hierarchical Structures: Supports the creation of topics with recursive parent-child relationships, allowing for infinite depth in subject categorization.
+- Content Richness: Each topic can contain an overview description, detailed study notes, and an array of external web resources.
+- Local Resource Storage: Users can attach PDF documents and images directly from their device. These files are securely copied to the application's internal storage directory for persistent, offline access.
+- Integrated Viewing: A specialized FileProvider implementation allows for the secure launching of attached documents in system-level viewers.
 
-*   **Java:** The core logic of the app.
-*   **Room Database:** Everything is saved locally on your phone so it works offline.
-*   **Firebase:** Handles the login and syncs your profile settings.
-*   **Material 3:** Used for all the buttons, cards, and overall "modern" look.
+### 3D Analytics Dashboard
+A secondary interaction layer provides a high-fidelity dashboard for progress review.
+- Flipper Interface: Utilizes a ViewPager2 implementation with custom PageTransformers to create a 3D card-flipping effect.
+- Real-time Statistics: Each card presents live data, including completion status and a circular progress indicator synchronized with the topic's mastery level.
 
-## 🏃 Getting it running
+### Progress Tracking and Analytics
+- Global Mastery Calculation: The system aggregates progress data from all topics to calculate a global "Knowledge Mastered" percentage, providing a quantitative metric of the user's total learning growth.
+- Manual Progress Control: Users can manually calibrate the progress of individual topics using a precision slider (0-100%), with automatic completion flagging at the 100% threshold.
 
-If you want to try it out yourself:
-
-1.  **Clone it:** `git clone https://github.com/Legend999N/KnowledgeAtlas.git`
-2.  **Firebase:** You'll need to add your own `google-services.json` in the `app/` folder since I removed mine for security.
-3.  **Sync & Run:** Just open it in Android Studio, let it sync, and hit the play button.
+### Dynamic Theme Engine
+Knowledge Atlas features a robust theme management system that allows for global aesthetic changes without affecting data integrity.
+- Multiple Presets: Includes five distinct color palettes (Neon, Ocean, Forest, Sunset, and Royal).
+- System Integration: Full support for Day/Night modes with palettes optimized to reduce ocular strain in low-light environments.
+- Persistence: User theme preferences are stored via SharedPreferences and applied during the application's initialization phase.
 
 ---
 
-**Built for anyone who never wants to stop learning.**
+## Technical Architecture
+
+- Language: Java (Android SDK)
+- Database: Room Persistence Library (SQLite abstraction) for local, high-performance data storage.
+- Backend: Firebase Authentication for secure user credential management and data isolation.
+- UI Components: Built with Material Design 3 (M3) standards to ensure a modern and responsive user interface.
+- Threading: Custom AppExecutors implementation managing background disk I/O and UI-thread communication to ensure smooth performance.
+
+---
+
+## Security and Data Privacy
+
+- User Isolation: All database queries are filtered using a unique User ID (UID) provided by Firebase, ensuring that personal atlases remain private and inaccessible to other users on the same device.
+- Local Storage: Attached documents are stored within the application's private sandbox, protected from external access by other applications.
+- Secret Management: Sensitive configuration files, such as the Firebase configuration, are excluded from version control via .gitignore.
+
+---
+
+## Installation and Configuration
+
+1. Clone the repository to your local development environment.
+2. Obtain a google-services.json file from your Firebase console and place it in the app directory of the project.
+3. Open the project in Android Studio and perform a Gradle Synchronization.
+4. Build and deploy the project to an Android device running SDK 24 or higher.
+
+---
+
+## Contribution Guidelines
+
+Development follows standard git workflow practices. Please ensure that any proposed modifications are thoroughly tested for regressions in the Knowledge Map's physics engine and database migration paths.
+
+---
+
+## License
+
+This project is distributed under the MIT License.
