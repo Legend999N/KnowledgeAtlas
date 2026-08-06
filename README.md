@@ -1,92 +1,40 @@
-# 🌌 Knowledge Atlas
+# Knowledge Atlas 🌌
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-purple.svg)](https://opensource.org/licenses/MIT)
-[![Android Studio](https://img.shields.io/badge/IDE-Android%20Studio-teal.svg)](https://developer.android.com/studio)
-[![Firebase](https://img.shields.io/badge/Backend-Firebase-orange.svg)](https://firebase.google.com/)
-
-**Knowledge Atlas** is a premium personal knowledge management system designed to help you visualize, organize, and master your learning journey. Move beyond simple lists and explore your data through an interactive, physics-based knowledge map and a stunning 3D dashboard.
+I built **Knowledge Atlas** because I wanted a better way to organize my learning than just using simple lists. It’s an Android app that lets you visualize everything you’re studying as an interactive map. Instead of just "knowing" you have a lot to do, you can actually see the connections between topics and track your mastery over time.
 
 ---
 
-## ✨ Key Features
+## 📸 App Preview
 
-### 🗺️ Interactive Knowledge Map
-*   **Physics-Driven Layout:** Nodes automatically arrange themselves for clarity.
-*   **Smart Orbiting:** Child nodes orbit their parents in a circular formation, preventing clutter.
-*   **Touch Interactions:** Pinch-to-zoom, smooth panning, and drag-and-drop node manipulation.
-*   **Anti-Overlap Engine:** Root nodes dynamically calculate positions to ensure a perfectly spaced atlas.
-
-### 🃏 3D Dashboard (Card Flipper)
-*   **Premium UI:** A dedicated dashboard featuring a high-end 3D card flipper animation.
-*   **Visual Progress:** Each topic card displays circular progress indicators and quick-glance statistics.
-*   **Immersive Navigation:** Swipe through your knowledge base with depth and rotation effects.
-
-### 🎨 Personalized Experience
-*   **5 Designer Themes:** Choose between *Neon (Default)*, *Ocean Blue*, *Forest Green*, *Sunset Orange*, and *Royal Purple*.
-*   **Dynamic Day/Night Mode:** Full support for system-wide light and dark modes with eye-soothe color palettes.
-*   **Profile Customization:** Personalize your display name and upload a profile photo that stays synced across the app.
-
-### 📚 Content Management
-*   **Deep Hierarchy:** Create complex subject structures with infinite parent-child relationships.
-*   **Rich Details:** Attach overview descriptions, detailed study notes, and web resources.
-*   **File Attachments:** Store PDFs and Images locally to your topics for instant offline viewing.
-*   **Smart Search:** Find any node in your atlas instantly with real-time filtering.
+| Global Progress | 3D Dashboard | Knowledge Map |
+| :---: | :---: | :---: |
+| ![Progress](app/src/main/res/drawable/a1.png) | ![Dashboard](app/src/main/res/drawable/a2.png) | ![Map](app/src/main/res/drawable/a3.png) |
 
 ---
 
-## 🛠️ Tech Stack
+## 🚀 What it can do
 
--   **Language:** Java (Android SDK)
--   **Architecture:** Model-View-Controller (MVC) with specialized View Components.
--   **Database:** Room Persistence Library for secure, offline-first data storage.
--   **Backend:** Firebase Authentication for secure user isolation and profile management.
--   **UI Framework:** Material 3 (M3) components for a modern, responsive design.
+*   **Interactive Map:** You can move nodes around, zoom in/out, and see how topics branch out from each other. I've fixed the physics so the root nodes stay organized and don't overlap.
+*   **3D Dashboard:** If you want a quick summary, there's a card-flipper dashboard that shows your progress on every topic with some cool depth animations.
+*   **Attach Everything:** You can write down detailed notes, save web links, and even upload PDFs or images from your phone directly to a topic.
+*   **Custom Themes:** I've added 5 different color schemes (Neon, Ocean, Forest, Sunset, and Royal). You can switch them anytime in the settings if you want a change of pace.
+*   **Track Growth:** The app calculates your "Knowledge Mastered" percentage by averaging the progress of every single thing you're learning.
 
----
+## 🛠️ How I built it
 
-## 📸 Preview (Coming Soon)
+*   **Java:** The core logic of the app.
+*   **Room Database:** Everything is saved locally on your phone so it works offline.
+*   **Firebase:** Handles the login and syncs your profile settings.
+*   **Material 3:** Used for all the buttons, cards, and overall "modern" look.
 
-> *Place your screenshots here to showcase the stunning UI!*
-> - *Main Knowledge Map*
-> - *3D Dashboard Flipper*
-> - *Topic Detail Tabs*
-> - *Theme Switcher*
+## 🏃 Getting it running
 
----
+If you want to try it out yourself:
 
-## 🚀 Getting Started
-
-1.  **Clone the repo:**
-    ```bash
-    git clone https://github.com/Legend999N/KnowledgeAtlas.git
-    ```
-2.  **Firebase Setup:**
-    -   Create a project in the [Firebase Console](https://console.firebase.google.com/).
-    -   Add an Android app with the package name `com.example.knowledgeatlas`.
-    -   Download `google-services.json` and place it in the `app/` folder.
-3.  **Build & Run:**
-    -   Open the project in **Android Studio**.
-    -   Wait for Gradle Sync to complete.
-    -   Press **Run** to launch it on your device!
+1.  **Clone it:** `git clone https://github.com/Legend999N/KnowledgeAtlas.git`
+2.  **Firebase:** You'll need to add your own `google-services.json` in the `app/` folder since I removed mine for security.
+3.  **Sync & Run:** Just open it in Android Studio, let it sync, and hit the play button.
 
 ---
 
-## 🤝 Contributing
-
-Contributions make the open-source community an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
-
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
----
-
-## 📜 License
-
-Distributed under the MIT License. See `LICENSE` for more information.
-
----
-
-**Developed with ❤️ for Lifelong Learners.**
+**Built for anyone who never wants to stop learning.**
