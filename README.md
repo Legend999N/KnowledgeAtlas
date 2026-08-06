@@ -68,8 +68,3 @@ Knowledge Atlas features a robust theme management system that allows for global
 
 Development follows standard git workflow practices. Please ensure that any proposed modifications are thoroughly tested for regressions in the Knowledge Map's physics engine and database migration paths.
 
----
-
-## License
-
-This project is distributed under the MIT License.
