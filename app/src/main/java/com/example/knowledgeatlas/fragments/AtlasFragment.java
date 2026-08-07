@@ -117,15 +117,15 @@ public class AtlasFragment extends Fragment {
             
             // Seed sample data if empty
             if (topics.isEmpty()) {
-                Topic root = new Topic("MindVerse Atlas", "Your knowledge universe.", "Welcome to MindVerse. Create topics to expand your atlas.", "https://mindverse.io", 1, null, userId);
+                Topic root = new Topic("MindVerse Atlas", "Your knowledge universe.", "Welcome to MindVerse. Create topics to expand your atlas.", "", 1, null, userId);
                 db.topicDao().insertTopic(root);
                 
                 // Re-fetch to get the root with its generated ID
                 List<Topic> updatedTopics = db.topicDao().getAllTopics(userId);
                 if (!updatedTopics.isEmpty()) {
                     int rootId = updatedTopics.get(0).id;
-                    db.topicDao().insertTopic(new Topic("Android Core", "Activities, Fragments...", "Core components of Android.", "developer.android.com", 1, rootId, userId));
-                    db.topicDao().insertTopic(new Topic("UI/UX", "Material 3, Animations...", "Designing great user experiences.", "material.io", 1, rootId, userId));
+                    db.topicDao().insertTopic(new Topic("Android Core", "Activities, Fragments...", "Core components of Android.", "", 1, rootId, userId));
+                    db.topicDao().insertTopic(new Topic("UI/UX", "Material 3, Animations...", "Designing great user experiences.", "", 1, rootId, userId));
                     topics = db.topicDao().getAllTopics(userId);
                 }
             }
