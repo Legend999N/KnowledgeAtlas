@@ -87,9 +87,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             }
         });
 
-        // Default fragment
+        // Open straight to the interactive knowledge map after Splash
         if (savedInstanceState == null) {
-            bottomNavigationView.setSelectedItemId(R.id.nav_home);
+            bottomNavigationView.setSelectedItemId(R.id.nav_atlas);
         }
     }
 
@@ -222,9 +222,11 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
     private void replaceFragment(Fragment fragment) {
         if (fragment != null) {
-            getSupportFragmentManager().beginTransaction()
-                    .replace(R.id.nav_host_fragment, fragment)
-                    .commit();
+            androidx.fragment.app.FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
+            if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                tx.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out);
+            }
+            tx.replace(R.id.nav_host_fragment, fragment).commit();
         }
     }
 

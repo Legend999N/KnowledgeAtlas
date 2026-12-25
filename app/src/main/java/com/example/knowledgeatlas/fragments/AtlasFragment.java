@@ -25,6 +25,7 @@ import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
+import com.example.knowledgeatlas.utils.StudyTracker;
 import com.example.knowledgeatlas.views.KnowledgeMapView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
@@ -159,6 +160,9 @@ public class AtlasFragment extends Fragment {
             topic.isCompleted = markCompleted;
             topic.progress = markCompleted ? 100 : 0;
             AppDatabase.getInstance(appContext).topicDao().updateTopic(topic);
+            if (markCompleted && topic.userId != null) {
+                StudyTracker.recordStudyActivity(appContext, topic.userId);
+            }
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (!isAdded() || getContext() == null) return;
                 Toast.makeText(
@@ -282,19 +286,79 @@ public class AtlasFragment extends Fragment {
             boolean mapCleared = appContext.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE)
                     .getBoolean(KEY_MAP_CLEARED_PREFIX + userId, false);
 
-            // Seed sample data once unless the user explicitly cleared their map
+            // Seed a first-time interactive example map unless the user explicitly cleared their map
             if (topics.isEmpty() && !mapCleared) {
-                Topic root = new Topic("Knowledge Atlas", "Your knowledge universe.", "Welcome to Knowledge Atlas. Create topics to expand your atlas.", "", 1, null, userId);
-                db.topicDao().insertTopic(root);
+                Topic root = new Topic(
+                        "Welcome to Knowledge Atlas",
+                        "Your personal map for connected ideas, notes, and learning progress.",
+                        "Start exploring:\n"
+                                + "• Tap any node to view its Overview, Notes, and Resources\n"
+                                + "• Hold any node to add a child topic, mark learned, edit, or delete\n"
+                                + "• Drag subtopics around to organize your map\n"
+                                + "• Pinch to zoom, double-tap to focus, or tap Recenter",
+                        "",
+                        1,
+                        null,
+                        userId
+                );
+                root.progress = 25;
+                int rootId = (int) db.topicDao().insertTopic(root);
 
-                // Re-fetch to get the root with its generated ID
-                List<Topic> updatedTopics = db.topicDao().getAllTopics(userId);
-                if (!updatedTopics.isEmpty()) {
-                    int rootId = updatedTopics.get(0).id;
-                    db.topicDao().insertTopic(new Topic("Android Core", "Activities, Fragments...", "Core components of Android.", "", 1, rootId, userId));
-                    db.topicDao().insertTopic(new Topic("UI/UX", "Material 3, Animations...", "Designing great user experiences.", "", 1, rootId, userId));
-                    topics = db.topicDao().getAllTopics(userId);
-                }
+                Topic openAndEdit = new Topic(
+                        "Tap to Open & Edit",
+                        "Each topic keeps an overview, notes, web links, and PDF/image attachments.",
+                        "This sample topic is already marked complete so you can see the checkmark and full ring on the map.\n\n"
+                                + "Tap the edit icon in the top bar to change its title, notes, progress slider, or attach files.",
+                        "",
+                        1,
+                        rootId,
+                        userId
+                );
+                openAndEdit.progress = 100;
+                openAndEdit.isCompleted = true;
+                db.topicDao().insertTopic(openAndEdit);
+
+                Topic organize = new Topic(
+                        "Organize Subtopics",
+                        "Branch larger subjects into smaller, trackable topics.",
+                        "Hold this node on the map and choose \"Add Child Topic\" to grow your tree.\n\n"
+                                + "The Home tab automatically rolls up the average progress of every subtopic under a root branch.",
+                        "",
+                        1,
+                        rootId,
+                        userId
+                );
+                organize.progress = 50;
+                int organizeId = (int) db.topicDao().insertTopic(organize);
+
+                Topic quickActions = new Topic(
+                        "Hold for Quick Actions",
+                        "Grow or update nodes directly from the map.",
+                        "Long-press any node to open Details, add a child, mark it learned, edit, or delete it.\n\n"
+                                + "Once you're ready to build your own map, delete these examples or use the menu to clear the map.",
+                        "",
+                        1,
+                        organizeId,
+                        userId
+                );
+                quickActions.progress = 0;
+                db.topicDao().insertTopic(quickActions);
+
+                Topic track = new Topic(
+                        "Track Progress & Notes",
+                        "Star favorites, search notes, and review topics as cards.",
+                        "• Search matches titles, descriptions, and notes — with quick filter chips\n"
+                                + "• Progress shows your study rhythm and milestones\n"
+                                + "• Dashboard (side menu) lets you swipe cards and tap +10% or Complete",
+                        "",
+                        1,
+                        rootId,
+                        userId
+                );
+                track.progress = 20;
+                db.topicDao().insertTopic(track);
+
+                topics = db.topicDao().getAllTopics(userId);
             }
 
             List<Topic> finalTopics = topics;

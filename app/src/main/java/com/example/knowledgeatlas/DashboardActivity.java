@@ -1,28 +1,29 @@
 package com.example.knowledgeatlas;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.viewpager2.widget.CompositePageTransformer;
 import androidx.viewpager2.widget.MarginPageTransformer;
 import androidx.viewpager2.widget.ViewPager2;
 
-import com.example.knowledgeatlas.adapters.TopicAdapter;
+import com.example.knowledgeatlas.adapters.DashboardAdapter;
 import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
+import com.example.knowledgeatlas.utils.StudyTracker;
 import com.example.knowledgeatlas.utils.ThemeUtils;
 import com.google.firebase.auth.FirebaseAuth;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class DashboardActivity extends AppCompatActivity {
 
     private ViewPager2 viewPager;
-    private TextView textNoTopics;
+    private View emptyState;
+    private DashboardAdapter adapter;
     private boolean hasLoadedOnce = false;
 
     @Override
@@ -40,7 +41,22 @@ public class DashboardActivity extends AppCompatActivity {
         }
 
         viewPager = findViewById(R.id.pager_dashboard);
-        textNoTopics = findViewById(R.id.text_no_topics);
+        emptyState = findViewById(R.id.layout_dashboard_empty);
+
+        findViewById(R.id.button_dashboard_add_topic).setOnClickListener(v ->
+                startActivity(new Intent(this, AddTopicActivity.class)));
+
+        CompositePageTransformer transformer = new CompositePageTransformer();
+        transformer.addTransformer(new MarginPageTransformer(40));
+        transformer.addTransformer((page, position) -> {
+            float r = 1 - Math.abs(position);
+            page.setScaleY(0.88f + r * 0.12f);
+            page.setAlpha(0.4f + r * 0.6f);
+            page.setRotationY(position * -22);
+            page.setTranslationZ(r * 10);
+        });
+        viewPager.setPageTransformer(transformer);
+        viewPager.setOffscreenPageLimit(3);
 
         loadTopics();
     }
@@ -58,54 +74,64 @@ public class DashboardActivity extends AppCompatActivity {
         if (userId == null) return;
 
         AppExecutors.getInstance().diskIO().execute(() -> {
-            List<Topic> all = AppDatabase.getInstance(this).topicDao().getAllTopics(userId);
-            List<Topic> nonRoots = new ArrayList<>();
-            for (Topic t : all) {
-                if (t.parentTopicId != null) {
-                    nonRoots.add(t);
-                }
-            }
-
+            List<Topic> topics = AppDatabase.getInstance(this).topicDao().getAllTopics(userId);
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
                 hasLoadedOnce = true;
-                if (nonRoots.isEmpty()) {
-                    textNoTopics.setVisibility(View.VISIBLE);
+                if (topics.isEmpty()) {
+                    emptyState.setVisibility(View.VISIBLE);
                     viewPager.setVisibility(View.GONE);
                 } else {
-                    textNoTopics.setVisibility(View.GONE);
+                    emptyState.setVisibility(View.GONE);
                     viewPager.setVisibility(View.VISIBLE);
-                    setupViewPager(nonRoots);
+                    setupViewPager(topics);
                 }
             });
         });
     }
 
     private void setupViewPager(List<Topic> topics) {
-        com.example.knowledgeatlas.adapters.DashboardAdapter adapter = new com.example.knowledgeatlas.adapters.DashboardAdapter(topics, topic -> {
-            android.content.Intent intent = new android.content.Intent(this, TopicDetailActivity.class);
-            intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, topic.id);
-            startActivity(intent);
+        int currentItem = viewPager.getCurrentItem();
+        adapter = new DashboardAdapter(topics, new DashboardAdapter.OnTopicActionListener() {
+            @Override
+            public void onTopicClick(Topic topic) {
+                Intent intent = new Intent(DashboardActivity.this, TopicDetailActivity.class);
+                intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, topic.id);
+                startActivity(intent);
+            }
+
+            @Override
+            public void onProgressIncrement(Topic topic, int position) {
+                updateTopicProgress(topic, Math.min(100, topic.progress + 10), position);
+            }
+
+            @Override
+            public void onMarkComplete(Topic topic, int position) {
+                updateTopicProgress(topic, 100, position);
+            }
         });
         viewPager.setAdapter(adapter);
+        if (currentItem >= 0 && currentItem < topics.size()) {
+            viewPager.setCurrentItem(currentItem, false);
+        }
+    }
 
-        // Professional Page Transformer
-        CompositePageTransformer transformer = new CompositePageTransformer();
-        transformer.addTransformer(new MarginPageTransformer(40));
-        transformer.addTransformer((page, position) -> {
-            float r = 1 - Math.abs(position);
-            page.setScaleY(0.85f + r * 0.15f);
-            page.setAlpha(0.3f + r * 0.7f);
-            page.setRotationY(position * -30);
-            
-            // Flipper depth effect
-            page.setTranslationZ(r * 10);
+    private void updateTopicProgress(Topic topic, int newProgress, int position) {
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (userId == null) return;
+
+        topic.progress = newProgress;
+        topic.isCompleted = (newProgress >= 100);
+        if (adapter != null) {
+            adapter.notifyItemChanged(position);
+        }
+
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            AppDatabase.getInstance(this).topicDao().updateTopic(topic);
+            StudyTracker.recordStudyActivity(getApplicationContext(), userId);
         });
-
-        viewPager.setPageTransformer(transformer);
-        viewPager.setOffscreenPageLimit(3);
     }
 
     @Override

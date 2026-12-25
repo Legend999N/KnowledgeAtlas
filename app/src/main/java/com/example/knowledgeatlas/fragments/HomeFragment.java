@@ -1,10 +1,13 @@
 package com.example.knowledgeatlas.fragments;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -12,7 +15,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import android.content.Intent;
+import com.example.knowledgeatlas.AddTopicActivity;
 import com.example.knowledgeatlas.R;
 import com.example.knowledgeatlas.TopicDetailActivity;
 import com.example.knowledgeatlas.adapters.CategoryAdapter;
@@ -20,6 +23,7 @@ import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.models.Category;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
+import com.example.knowledgeatlas.utils.StudyTracker;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.ArrayList;
@@ -28,13 +32,28 @@ import java.util.List;
 public class HomeFragment extends Fragment {
 
     private RecyclerView recyclerView;
+    private View emptyState;
+    private View continueCard;
+    private TextView continueTitle;
+    private TextView continuePercent;
+    private ProgressBar continueProgress;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_home, container, false);
         recyclerView = view.findViewById(R.id.recycler_view_categories);
+        emptyState = view.findViewById(R.id.layout_home_empty);
+        continueCard = view.findViewById(R.id.card_continue_learning);
+        continueTitle = view.findViewById(R.id.text_continue_title);
+        continuePercent = view.findViewById(R.id.text_continue_percent);
+        continueProgress = view.findViewById(R.id.progress_continue);
+
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+        view.findViewById(R.id.button_home_create_first).setOnClickListener(v -> {
+            if (getActivity() == null) return;
+            startActivity(new Intent(getActivity(), AddTopicActivity.class));
+        });
 
         loadCategories();
 
@@ -48,38 +67,57 @@ public class HomeFragment extends Fragment {
     }
 
     private void loadCategories() {
+        Context context = getContext();
         String userId = FirebaseAuth.getInstance().getUid();
-        if (userId == null) return;
+        if (context == null || userId == null) return;
 
+        Context appContext = context.getApplicationContext();
         AppExecutors.getInstance().diskIO().execute(() -> {
-            Context context = getContext();
-            if (context == null) return;
-            AppDatabase db = AppDatabase.getInstance(context);
+            AppDatabase db = AppDatabase.getInstance(appContext);
             if (db == null) return;
 
-            // Fetch all topics for this user
             List<Topic> allTopics = db.topicDao().getAllTopics(userId);
-            
             List<Category> displayCategories = new ArrayList<>();
-            
-            // Map Root Topics (parentTopicId == null) to Category display objects
+
             for (Topic topic : allTopics) {
                 if (topic.parentTopicId == null) {
-                    // Count children
-                    int childCount = 0;
-                    for (Topic t : allTopics) {
-                        if (t.parentTopicId != null && topic.id == t.parentTopicId) childCount++;
-                    }
-                    
-                    Category cat = new Category(topic.title, "default_icon", childCount, topic.progress, userId);
+                    StudyTracker.BranchRollup rollup = StudyTracker.computeBranchRollup(allTopics, topic);
+                    Category cat = new Category(topic.title, "default_icon", rollup.descendantCount, rollup.averageProgress, userId);
                     cat.id = topic.id;
                     displayCategories.add(cat);
                 }
             }
 
+            int lastVisitedId = StudyTracker.getLastVisitedTopicId(appContext, userId);
+            Topic continueTopic = StudyTracker.findContinueLearningTopic(allTopics, lastVisitedId);
+
             AppExecutors.getInstance().mainThread().execute(() -> {
-                if (isAdded() && getContext() != null) {
+                if (!isAdded() || recyclerView == null) return;
+
+                if (continueTopic != null) {
+                    int pct = continueTopic.isCompleted ? 100 : Math.max(0, Math.min(100, continueTopic.progress));
+                    continueTitle.setText(continueTopic.title);
+                    continuePercent.setText(pct + "%");
+                    continueProgress.setProgress(pct);
+                    continueCard.setVisibility(View.VISIBLE);
+                    continueCard.setOnClickListener(v -> {
+                        if (getActivity() == null) return;
+                        Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
+                        intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, continueTopic.id);
+                        startActivity(intent);
+                    });
+                } else {
+                    continueCard.setVisibility(View.GONE);
+                }
+
+                if (displayCategories.isEmpty()) {
+                    recyclerView.setVisibility(View.GONE);
+                    emptyState.setVisibility(View.VISIBLE);
+                } else {
+                    emptyState.setVisibility(View.GONE);
+                    recyclerView.setVisibility(View.VISIBLE);
                     CategoryAdapter adapter = new CategoryAdapter(displayCategories, category -> {
+                        if (getActivity() == null) return;
                         Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
                         intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, category.id);
                         startActivity(intent);

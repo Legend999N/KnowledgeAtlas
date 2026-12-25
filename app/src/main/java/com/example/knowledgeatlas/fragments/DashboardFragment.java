@@ -74,10 +74,23 @@ public class DashboardFragment extends Fragment {
     }
 
     private void setupViewPager(List<Topic> topics) {
-        DashboardAdapter adapter = new DashboardAdapter(topics, topic -> {
-            Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
-            intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, topic.id);
-            startActivity(intent);
+        DashboardAdapter adapter = new DashboardAdapter(topics, new DashboardAdapter.OnTopicActionListener() {
+            @Override
+            public void onTopicClick(Topic topic) {
+                Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
+                intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, topic.id);
+                startActivity(intent);
+            }
+
+            @Override
+            public void onProgressIncrement(Topic topic, int position) {
+                // Unused legacy fragment kept compiling cleanly
+            }
+
+            @Override
+            public void onMarkComplete(Topic topic, int position) {
+                // Unused legacy fragment kept compiling cleanly
+            }
         });
         viewPager.setAdapter(adapter);
 

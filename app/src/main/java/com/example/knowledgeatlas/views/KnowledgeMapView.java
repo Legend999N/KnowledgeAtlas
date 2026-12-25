@@ -234,6 +234,7 @@ public class KnowledgeMapView extends View {
 
         if (!hasInitialLayout) {
             layoutAllNodes(cx, cy);
+            fitToViewportImmediate();
             hasInitialLayout = true;
             return;
         }
@@ -319,30 +320,56 @@ public class KnowledgeMapView extends View {
     }
 
     public void recenterView() {
+        CameraTarget target = computeFitCamera();
+        animateCamera(target.offsetX, target.offsetY, target.scale);
+    }
+
+    private void fitToViewportImmediate() {
+        CameraTarget target = computeFitCamera();
+        offsetX = target.offsetX;
+        offsetY = target.offsetY;
+        scaleFactor = target.scale;
+        clampOffsets();
+    }
+
+    private CameraTarget computeFitCamera() {
         if (nodes.isEmpty() || getWidth() == 0 || getHeight() == 0) {
-            animateCamera(0f, 0f, 1.0f);
-            return;
+            return new CameraTarget(0f, 0f, 1.0f);
         }
         float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
         float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
         for (Node node : nodes) {
-            float pad = getBaseRadius(node) + 76f;
-            minX = Math.min(minX, node.x - pad);
-            maxX = Math.max(maxX, node.x + pad);
-            minY = Math.min(minY, node.y - pad);
-            maxY = Math.max(maxY, node.y + pad + 42f);
+            float halfW = Math.max(getBaseRadius(node) + RING_OFFSET + 20f, node.labelHalfWidth + 24f);
+            float padTop = getBaseRadius(node) + RING_OFFSET + 24f;
+            float padBottom = getBaseRadius(node) + RING_OFFSET + 78f;
+            minX = Math.min(minX, node.x - halfW);
+            maxX = Math.max(maxX, node.x + halfW);
+            minY = Math.min(minY, node.y - padTop);
+            maxY = Math.max(maxY, node.y + padBottom);
         }
 
         float contentW = Math.max(1f, maxX - minX);
         float contentH = Math.max(1f, maxY - minY);
         float viewW = getWidth() * 0.9f;
         float viewH = getHeight() * 0.85f;
-        float targetScale = Math.max(MIN_SCALE, Math.min(1.1f, Math.min(viewW / contentW, viewH / contentH)));
+        float targetScale = Math.max(MIN_SCALE, Math.min(1.05f, Math.min(viewW / contentW, viewH / contentH)));
         float contentCenterX = (minX + maxX) / 2f;
         float contentCenterY = (minY + maxY) / 2f;
         float targetOffsetX = getWidth() / 2f - contentCenterX * targetScale;
         float targetOffsetY = getHeight() / 2f - contentCenterY * targetScale;
-        animateCamera(targetOffsetX, targetOffsetY, targetScale);
+        return new CameraTarget(targetOffsetX, targetOffsetY, targetScale);
+    }
+
+    private static final class CameraTarget {
+        final float offsetX;
+        final float offsetY;
+        final float scale;
+
+        CameraTarget(float offsetX, float offsetY, float scale) {
+            this.offsetX = offsetX;
+            this.offsetY = offsetY;
+            this.scale = scale;
+        }
     }
 
     private void focusOnNode(@NonNull Node node) {

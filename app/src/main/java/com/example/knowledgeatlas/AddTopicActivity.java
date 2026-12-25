@@ -19,6 +19,7 @@ import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
+import com.example.knowledgeatlas.utils.StudyTracker;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -359,6 +360,7 @@ public class AddTopicActivity extends AppCompatActivity {
                 }
                 AttachmentUtils.deleteUnreferencedAttachments(getApplicationContext(), removedSnapshot, stillNeeded);
             }
+            StudyTracker.recordStudyActivity(getApplicationContext(), userId);
             AppExecutors.getInstance().mainThread().execute(() -> {
                 savedSuccessfully = true;
                 if (!isFinishing() && !isDestroyed()) {

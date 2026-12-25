@@ -39,7 +39,7 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.Catego
     public void onBindViewHolder(@NonNull CategoryViewHolder holder, int position) {
         Category category = categories.get(position);
         holder.textName.setText(category.name);
-        holder.textCount.setText(category.topicCount + " Topics");
+        holder.textCount.setText(category.topicCount == 1 ? "1 Subtopic" : category.topicCount + " Subtopics");
         holder.textProgress.setText(category.progress + "%");
         holder.progressBar.setProgress(category.progress);
 

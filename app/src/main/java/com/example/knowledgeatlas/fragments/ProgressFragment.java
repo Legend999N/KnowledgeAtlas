@@ -1,10 +1,13 @@
 package com.example.knowledgeatlas.fragments;
 
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -16,6 +19,9 @@ import com.example.knowledgeatlas.R;
 import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
+import com.example.knowledgeatlas.utils.StudyTracker;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.List;
@@ -48,22 +54,99 @@ public class ProgressFragment extends Fragment {
             float totalProgress = 0;
 
             for (Topic t : topics) {
-                if (t.isCompleted) completed++;
-                totalProgress += t.progress;
+                if (t.isCompleted) {
+                    completed++;
+                    totalProgress += 100;
+                } else {
+                    totalProgress += Math.max(0, Math.min(100, t.progress));
+                }
             }
 
-            int averagePercent = total > 0 ? (int)(totalProgress / total) : 0;
+            int averagePercent = total > 0 ? Math.round(totalProgress / total) : 0;
+            int completedBranches = StudyTracker.countCompletedBranches(topics);
+            StudyTracker.StreakStats streak = StudyTracker.getStreakStats(appContext, userId);
 
             int finalCompleted = completed;
             int finalTotal = total;
             AppExecutors.getInstance().mainThread().execute(() -> {
                 View root = getView();
                 if (!isAdded() || root == null) return;
+
                 ((TextView) root.findViewById(R.id.text_progress_percent)).setText(averagePercent + "%");
-                ((ProgressBar) root.findViewById(R.id.progress_overall)).setProgress(averagePercent);
+                ProgressBar progressBar = root.findViewById(R.id.progress_overall);
+                animateProgress(progressBar, averagePercent);
                 ((TextView) root.findViewById(R.id.text_topics_done_count)).setText(String.valueOf(finalCompleted));
                 ((TextView) root.findViewById(R.id.text_total_topics_count)).setText(String.valueOf(finalTotal));
+
+                TextView streakValue = root.findViewById(R.id.text_streak_value);
+                TextView streakCaption = root.findViewById(R.id.text_streak_caption);
+                TextView bestStreak = root.findViewById(R.id.text_best_streak);
+                streakValue.setText(streak.currentStreak == 1 ? "1 day" : streak.currentStreak + " days");
+                streakCaption.setText(streak.studiedToday
+                        ? "You studied today — nice momentum."
+                        : "Pick up a topic whenever you're ready.");
+                bestStreak.setText("Best: " + streak.bestStreak + "d");
+
+                bindMilestone(
+                        root,
+                        R.id.card_milestone_first_step,
+                        R.id.text_milestone_first_step,
+                        finalTotal >= 1,
+                        Math.min(finalTotal, 1) + " / 1 topic"
+                );
+                bindMilestone(
+                        root,
+                        R.id.card_milestone_note_builder,
+                        R.id.text_milestone_note_builder,
+                        finalCompleted >= 1,
+                        Math.min(finalCompleted, 1) + " / 1 done"
+                );
+                bindMilestone(
+                        root,
+                        R.id.card_milestone_momentum,
+                        R.id.text_milestone_momentum,
+                        finalCompleted >= 5,
+                        Math.min(finalCompleted, 5) + " / 5 done"
+                );
+                bindMilestone(
+                        root,
+                        R.id.card_milestone_branch,
+                        R.id.text_milestone_branch,
+                        completedBranches >= 1,
+                        Math.min(completedBranches, 1) + " / 1 branch"
+                );
             });
         });
+    }
+
+    private void bindMilestone(@NonNull View root, int cardId, int textId, boolean unlocked, String lockedText) {
+        MaterialCardView card = root.findViewById(cardId);
+        TextView status = root.findViewById(textId);
+        int primaryColor = MaterialColors.getColor(root, androidx.appcompat.R.attr.colorPrimary);
+        int outlineColor = MaterialColors.getColor(root, com.google.android.material.R.attr.colorOutline);
+        int secondaryText = MaterialColors.getColor(root, android.R.attr.textColorSecondary);
+
+        if (unlocked) {
+            card.setStrokeColor(primaryColor);
+            card.setStrokeWidth(getResources().getDimensionPixelSize(R.dimen.stroke_accent));
+            status.setText("✓ Unlocked");
+            status.setTextColor(primaryColor);
+        } else {
+            card.setStrokeColor(outlineColor);
+            card.setStrokeWidth(getResources().getDimensionPixelSize(R.dimen.stroke_subtle));
+            status.setText(lockedText);
+            status.setTextColor(secondaryText);
+        }
+    }
+
+    private void animateProgress(@NonNull ProgressBar bar, int target) {
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            bar.setProgress(target);
+            return;
+        }
+        ObjectAnimator animator = ObjectAnimator.ofInt(bar, "progress", bar.getProgress(), target);
+        animator.setDuration(360L);
+        animator.setInterpolator(new DecelerateInterpolator());
+        animator.start();
     }
 }

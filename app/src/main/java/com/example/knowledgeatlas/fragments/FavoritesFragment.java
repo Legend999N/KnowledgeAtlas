@@ -26,6 +26,7 @@ import java.util.List;
 public class FavoritesFragment extends Fragment {
 
     private RecyclerView recyclerView;
+    private View emptyState;
 
     @Nullable
     @Override
@@ -33,6 +34,7 @@ public class FavoritesFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_favorites, container, false);
 
         recyclerView = view.findViewById(R.id.recycler_favorites);
+        emptyState = view.findViewById(R.id.layout_favorites_empty);
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
 
         loadFavorites();
@@ -57,12 +59,20 @@ public class FavoritesFragment extends Fragment {
 
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (!isAdded() || recyclerView == null) return;
-                TopicAdapter adapter = new TopicAdapter(favorites, topic -> {
-                    Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
-                    intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, topic.id);
-                    startActivity(intent);
-                });
-                recyclerView.setAdapter(adapter);
+                if (favorites.isEmpty()) {
+                    recyclerView.setVisibility(View.GONE);
+                    if (emptyState != null) emptyState.setVisibility(View.VISIBLE);
+                } else {
+                    if (emptyState != null) emptyState.setVisibility(View.GONE);
+                    recyclerView.setVisibility(View.VISIBLE);
+                    TopicAdapter adapter = new TopicAdapter(favorites, topic -> {
+                        if (getActivity() == null) return;
+                        Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
+                        intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, topic.id);
+                        startActivity(intent);
+                    });
+                    recyclerView.setAdapter(adapter);
+                }
             });
         });
     }

@@ -18,6 +18,7 @@ import com.example.knowledgeatlas.fragments.ResourcesFragment;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
+import com.example.knowledgeatlas.utils.StudyTracker;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
@@ -88,14 +89,26 @@ public class TopicDetailActivity extends AppCompatActivity {
 
     private void markAsLearned() {
         if (currentTopic == null || currentTopic.isCompleted) return;
+        String userId = FirebaseAuth.getInstance().getUid();
 
         AppExecutors.getInstance().diskIO().execute(() -> {
             currentTopic.isCompleted = true;
             currentTopic.progress = 100;
             AppDatabase.getInstance(this).topicDao().updateTopic(currentTopic);
+            if (userId != null) {
+                StudyTracker.recordStudyActivity(getApplicationContext(), userId);
+            }
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (!isFinishing() && !isDestroyed()) {
                     updateMarkLearnedButton();
+                    if (fabMarkLearned != null) {
+                        fabMarkLearned.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                        if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                            fabMarkLearned.animate().scaleX(1.06f).scaleY(1.06f).setDuration(90L)
+                                    .withEndAction(() -> fabMarkLearned.animate().scaleX(1f).scaleY(1f).setDuration(120L).start())
+                                    .start();
+                        }
+                    }
                     Toast.makeText(this, "Topic Completed!", Toast.LENGTH_SHORT).show();
                 }
             });
@@ -112,6 +125,9 @@ public class TopicDetailActivity extends AppCompatActivity {
         AppExecutors.getInstance().diskIO().execute(() -> {
             AppDatabase db = AppDatabase.getInstance(this);
             Topic loadedTopic = db.topicDao().getTopicById(id, userId);
+            if (loadedTopic != null) {
+                StudyTracker.recordLastVisitedTopic(getApplicationContext(), userId, loadedTopic.id);
+            }
             if (loadedTopic != null && loadedTopic.localFiles != null && !loadedTopic.localFiles.isEmpty()) {
                 Set<String> sharedLegacyPaths = collectOtherTopicAttachmentPaths(db.topicDao().getAllTopics(userId), loadedTopic.id);
                 AttachmentUtils.MigrationResult migration = AttachmentUtils.migrateLegacyAttachments(

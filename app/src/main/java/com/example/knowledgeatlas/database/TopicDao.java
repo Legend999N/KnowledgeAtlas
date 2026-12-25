@@ -14,7 +14,7 @@ import java.util.List;
 @Dao
 public interface TopicDao {
     @Insert
-    void insertTopic(Topic topic);
+    long insertTopic(Topic topic);
 
     @Update
     void updateTopic(Topic topic);
