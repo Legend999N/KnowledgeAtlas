@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorOnPrimary">
+    <!-- Atlas sun core -->
+    <path
+        android:fillColor="@color/white"
+        android:pathData="M12,12m-4.2,0a4.2,4.2 0 1,1 8.4,0a4.2,4.2 0 1,1 -8.4,0" />
+    <!-- Cardinal compass rays (slightly longer) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M12,2.2L12,4.9M12,19.1L12,21.8M2.2,12L4.9,12M19.1,12L21.8,12"
+        android:strokeWidth="2"
+        android:strokeColor="@color/white"
+        android:strokeLineCap="round" />
+    <!-- Diagonal rays (slightly shorter for compass-rose rhythm) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M5.49,5.49L7.05,7.05M16.95,16.95L18.51,18.51M18.51,5.49L16.95,7.05M7.05,16.95L5.49,18.51"
+        android:strokeWidth="1.9"
+        android:strokeColor="@color/white"
+        android:strokeLineCap="round" />
+</vector>

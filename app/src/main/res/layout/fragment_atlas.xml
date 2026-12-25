@@ -9,11 +9,10 @@
         android:id="@+id/text_atlas_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_margin="16dp"
+        android:layout_margin="@dimen/space_md"
         android:text="Knowledge Atlas"
+        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Headline"
         android:textColor="?attr/colorPrimary"
-        android:textSize="24sp"
-        android:textStyle="bold"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
@@ -21,9 +20,67 @@
         android:id="@+id/knowledge_map_view"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/space_sm"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toBottomOf="@id/text_atlas_title" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/card_atlas_hint"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_md"
+        android:layout_marginEnd="@dimen/space_md"
+        android:layout_marginBottom="@dimen/space_lg"
+        android:visibility="gone"
+        app:cardBackgroundColor="?attr/colorSurface"
+        app:cardCornerRadius="@dimen/radius_lg"
+        app:cardElevation="3dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/fab_add_node"
+        app:layout_constraintStart_toStartOf="parent"
+        app:strokeColor="?attr/colorOutline"
+        app:strokeWidth="@dimen/stroke_subtle">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/space_md"
+            android:paddingEnd="@dimen/space_xs">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:paddingVertical="@dimen/space_sm"
+                android:text="Tap to open • Hold for actions • Double-tap to focus"
+                android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
+
+            <ImageButton
+                android:id="@+id/button_dismiss_hint"
+                android:layout_width="@dimen/min_touch_target"
+                android:layout_height="@dimen/min_touch_target"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Dismiss gesture hint"
+                android:src="@android:drawable/ic_menu_close_clear_cancel"
+                app:tint="?android:attr/textColorSecondary" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fab_recenter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/space_sm"
+        android:contentDescription="Recenter map"
+        android:src="@android:drawable/ic_menu_mylocation"
+        app:backgroundTint="?attr/colorSurface"
+        app:fabSize="mini"
+        app:layout_constraintBottom_toTopOf="@id/fab_add_node"
+        app:layout_constraintEnd_toEndOf="@id/fab_add_node"
+        app:layout_constraintStart_toStartOf="@id/fab_add_node"
+        app:tint="?attr/colorPrimary" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fab_add_node"

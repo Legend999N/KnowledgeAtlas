@@ -33,6 +33,8 @@ import java.util.Set;
 
 public class AddTopicActivity extends AppCompatActivity {
 
+    public static final String EXTRA_PARENT_TOPIC_ID = "PARENT_TOPIC_ID";
+
     private TextInputEditText editTitle, editDesc, editNotes, editResources;
     private Spinner spinnerParent;
     private Slider sliderProgress;
@@ -42,6 +44,7 @@ public class AddTopicActivity extends AppCompatActivity {
     private List<Topic> parentCandidates = new ArrayList<>();
     private Set<Integer> excludedParentIds = new HashSet<>();
     private int editTopicId = -1;
+    private int preselectedParentTopicId = -1;
     private Topic editTopic;
     private List<String> attachedFiles = new ArrayList<>();
     private final Set<String> newlyAddedPaths = new HashSet<>();
@@ -92,6 +95,7 @@ public class AddTopicActivity extends AppCompatActivity {
         attachButton.setOnClickListener(v -> filePickerLauncher.launch(new String[]{"image/*", "application/pdf"}));
 
         editTopicId = getIntent().getIntExtra("EDIT_TOPIC_ID", -1);
+        preselectedParentTopicId = getIntent().getIntExtra(EXTRA_PARENT_TOPIC_ID, -1);
         
         loadTopics();
 
@@ -128,6 +132,13 @@ public class AddTopicActivity extends AppCompatActivity {
 
                 if (editTopicId != -1) {
                     loadEditData();
+                } else if (preselectedParentTopicId != -1) {
+                    for (int i = 0; i < parentCandidates.size(); i++) {
+                        if (parentCandidates.get(i).id == preselectedParentTopicId) {
+                            spinnerParent.setSelection(i + 1);
+                            break;
+                        }
+                    }
                 }
             });
         });
