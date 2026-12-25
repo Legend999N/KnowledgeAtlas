@@ -141,7 +141,7 @@ public class AtlasFragment extends Fragment {
 
             // Seed sample data once unless the user explicitly cleared their map
             if (topics.isEmpty() && !mapCleared) {
-                Topic root = new Topic("MindVerse Atlas", "Your knowledge universe.", "Welcome to MindVerse. Create topics to expand your atlas.", "", 1, null, userId);
+                Topic root = new Topic("Knowledge Atlas", "Your knowledge universe.", "Welcome to Knowledge Atlas. Create topics to expand your atlas.", "", 1, null, userId);
                 db.topicDao().insertTopic(root);
 
                 // Re-fetch to get the root with its generated ID

@@ -6,31 +6,35 @@
     android:background="?attr/colorPrimary"
     android:gravity="bottom"
     android:orientation="vertical"
-    android:padding="16dp"
-    android:theme="@style/ThemeOverlay.AppCompat.Dark">
+    android:padding="@dimen/space_md">
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/image_header_profile"
         android:layout_width="70dp"
         android:layout_height="70dp"
+        android:contentDescription="@string/app_name"
         android:padding="2dp"
         android:src="@drawable/logo"
         app:shapeAppearanceOverlay="@style/CircleImage"
-        app:strokeColor="@color/white"
-        app:strokeWidth="1dp" />
+        app:strokeColor="?attr/colorOnPrimary"
+        app:strokeWidth="@dimen/stroke_subtle" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Knowledge Atlas"
-        android:textAppearance="@style/TextAppearance.AppCompat.Body1"
+        android:layout_marginTop="@dimen/space_sm"
+        android:text="@string/app_name"
+        android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+        android:textColor="?attr/colorOnPrimary"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/text_header_email"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="your.email@example.com" />
+        android:alpha="0.88"
+        android:text=""
+        android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+        android:textColor="?attr/colorOnPrimary" />
 
 </LinearLayout>

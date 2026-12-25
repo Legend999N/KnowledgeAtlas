@@ -15,7 +15,8 @@
             android:id="@+id/toolbar_add"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:layout_constraintTop_toTopOf="parent">
+            app:layout_constraintTop_toTopOf="parent"
+            app:navigationIconTint="?attr/colorPrimary">
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -26,15 +27,17 @@
                 <ImageView
                     android:layout_width="32dp"
                     android:layout_height="32dp"
+                    android:contentDescription="@string/app_name"
                     android:src="@drawable/logo" />
 
                 <TextView
+                    android:id="@+id/text_add_topic_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginStart="@dimen/space_sm"
                     android:text="Add New Topic"
                     android:textColor="?attr/colorPrimary"
-                    android:textSize="18sp"
+                    android:textSize="20sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </com.google.android.material.appbar.MaterialToolbar>
@@ -129,24 +132,40 @@
             app:layout_constraintTop_toBottomOf="@id/input_layout_resources" />
 
         <TextView
-            android:id="@+id/text_attachments_list"
+            android:id="@+id/text_attachments_empty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="@dimen/space_xs"
             android:text="No files attached"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textSize="12sp"
+            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption"
             app:layout_constraintTop_toBottomOf="@id/button_add_attachment" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_attachments"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xs"
+            android:visibility="gone"
+            app:chipSpacingHorizontal="@dimen/space_sm"
+            app:chipSpacingVertical="@dimen/space_xs"
+            app:layout_constraintTop_toBottomOf="@id/button_add_attachment" />
+
+        <androidx.constraintlayout.widget.Barrier
+            android:id="@+id/barrier_attachments"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:barrierDirection="bottom"
+            app:constraint_referenced_ids="text_attachments_empty,chip_group_attachments" />
 
         <TextView
             android:id="@+id/text_parent_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="@dimen/space_md"
             android:text="Select Parent Topic (Optional)"
-            android:textColor="?android:attr/textColorSecondary"
+            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.SectionLabel"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/text_attachments_list" />
+            app:layout_constraintTop_toBottomOf="@id/barrier_attachments" />
 
         <Spinner
             android:id="@+id/spinner_parent"
@@ -178,11 +197,10 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_save"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:layout_marginTop="16dp"
+            android:layout_height="@dimen/button_height_primary"
+            android:layout_marginTop="@dimen/space_md"
             android:text="SAVE TOPIC"
-            app:backgroundTint="?attr/colorPrimary"
-            app:cornerRadius="12dp"
+            app:cornerRadius="@dimen/radius_md"
             app:layout_constraintTop_toBottomOf="@id/slider_progress" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>

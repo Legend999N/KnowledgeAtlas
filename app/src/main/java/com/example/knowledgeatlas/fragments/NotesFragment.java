@@ -28,8 +28,13 @@ public class NotesFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_detail_tab, container, false);
         TextView textView = view.findViewById(R.id.text_tab_content);
 
-        String content = getArguments() != null ? getArguments().getString("CONTENT") : "No notes available.";
-        textView.setText(content);
+        String content = getArguments() != null ? getArguments().getString("CONTENT") : null;
+        if (content == null || content.trim().isEmpty()) {
+            textView.setText("No notes added yet.");
+            textView.setTextColor(textView.getHintTextColors());
+        } else {
+            textView.setText(content);
+        }
 
         return view;
     }

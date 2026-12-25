@@ -97,8 +97,8 @@ public class ProfileFragment extends Fragment {
             AppExecutors.getInstance().mainThread().execute(() -> {
                 View root = getView();
                 if (!isAdded() || root == null) return;
-                ((TextView) root.findViewById(R.id.stat_topics_created)).setText("Topics Created: " + totalCount);
-                ((TextView) root.findViewById(R.id.stat_topics_completed)).setText("Topics Completed: " + finalCompletedCount);
+                ((TextView) root.findViewById(R.id.stat_topics_created)).setText(String.valueOf(totalCount));
+                ((TextView) root.findViewById(R.id.stat_topics_completed)).setText(String.valueOf(finalCompletedCount));
             });
         });
     }

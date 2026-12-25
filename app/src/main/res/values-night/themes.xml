@@ -1,39 +1,55 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- Base Dark Theme (elevated dark surfaces, lifted accents, WCAG AA verified) -->
     <style name="Base.Theme.KnowledgeAtlas" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/neon_purple</item>
-        <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/neon_cyan</item>
-        <item name="colorOnSecondary">@color/black</item>
-        <item name="colorTertiary">@color/neon_pink</item>
+        <item name="colorPrimary">@color/neon_dark_primary</item>
+        <item name="colorOnPrimary">@color/neon_dark_on_primary</item>
+        <item name="colorSecondary">@color/neon_dark_secondary</item>
+        <item name="colorOnSecondary">@color/neon_dark_on_secondary</item>
+        <item name="colorTertiary">@color/neon_dark_tertiary</item>
+        <item name="colorOnTertiary">@color/neutral_dark_bg</item>
 
-        <item name="android:statusBarColor">@color/bg_deep_blue</item>
-        <item name="android:windowBackground">@color/bg_deep_blue</item>
+        <item name="android:windowBackground">@color/neutral_dark_bg</item>
+        <item name="android:statusBarColor">@color/neutral_dark_bg</item>
+        <item name="android:navigationBarColor">@color/neutral_dark_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
 
-        <item name="android:textColorPrimary">@color/text_primary</item>
-        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:textColorPrimary">@color/neutral_dark_text_primary</item>
+        <item name="android:textColorSecondary">@color/neutral_dark_text_secondary</item>
 
-        <item name="colorSurface">@color/bg_card</item>
-        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorSurface">@color/neutral_dark_surface</item>
+        <item name="colorOnSurface">@color/neutral_dark_text_primary</item>
+        <item name="colorSurfaceVariant">@color/neutral_dark_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/neutral_dark_text_secondary</item>
+        <item name="colorOutline">@color/neutral_dark_outline</item>
     </style>
 
+    <style name="Theme.KnowledgeAtlas" parent="Base.Theme.KnowledgeAtlas" />
+
     <style name="Theme.KnowledgeAtlas.Ocean" parent="Base.Theme.KnowledgeAtlas">
-        <item name="colorPrimary">@color/ocean_primary</item>
-        <item name="colorSecondary">@color/ocean_secondary</item>
+        <item name="colorPrimary">@color/ocean_dark_primary</item>
+        <item name="colorOnPrimary">@color/ocean_dark_on_primary</item>
+        <item name="colorSecondary">@color/ocean_dark_secondary</item>
+        <item name="colorOnSecondary">@color/ocean_dark_on_secondary</item>
     </style>
 
     <style name="Theme.KnowledgeAtlas.Forest" parent="Base.Theme.KnowledgeAtlas">
-        <item name="colorPrimary">@color/forest_primary</item>
-        <item name="colorSecondary">@color/forest_secondary</item>
+        <item name="colorPrimary">@color/forest_dark_primary</item>
+        <item name="colorOnPrimary">@color/forest_dark_on_primary</item>
+        <item name="colorSecondary">@color/forest_dark_secondary</item>
+        <item name="colorOnSecondary">@color/forest_dark_on_secondary</item>
     </style>
 
     <style name="Theme.KnowledgeAtlas.Sunset" parent="Base.Theme.KnowledgeAtlas">
-        <item name="colorPrimary">@color/sunset_primary</item>
-        <item name="colorSecondary">@color/sunset_secondary</item>
+        <item name="colorPrimary">@color/sunset_dark_primary</item>
+        <item name="colorOnPrimary">@color/sunset_dark_on_primary</item>
+        <item name="colorSecondary">@color/sunset_dark_secondary</item>
+        <item name="colorOnSecondary">@color/sunset_dark_on_secondary</item>
     </style>
 
     <style name="Theme.KnowledgeAtlas.Royal" parent="Base.Theme.KnowledgeAtlas">
-        <item name="colorPrimary">@color/royal_primary</item>
-        <item name="colorSecondary">@color/royal_secondary</item>
+        <item name="colorPrimary">@color/royal_dark_primary</item>
+        <item name="colorOnPrimary">@color/royal_dark_on_primary</item>
+        <item name="colorSecondary">@color/royal_dark_secondary</item>
+        <item name="colorOnSecondary">@color/royal_dark_on_secondary</item>
     </style>
 </resources>

@@ -1,51 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Primitives: Neutrals -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="neutral_light_bg">#F5F6FA</color>
+    <color name="neutral_light_surface">#FFFFFF</color>
+    <color name="neutral_light_surface_variant">#ECEEF5</color>
+    <color name="neutral_light_outline">#CBD2DF</color>
+    <color name="neutral_light_text_primary">#1A1D24</color>
+    <color name="neutral_light_text_secondary">#596070</color>
 
-    <!-- Neon Dark Theme Colors -->
-    <color name="bg_deep_blue">#0A0E21</color>
-    <color name="bg_card">#161B33</color>
-    <color name="neon_purple">#9D50BB</color>
-    <color name="neon_cyan">#00F2FE</color>
-    <color name="neon_pink">#FF007A</color>
-    <color name="text_primary">#F0F0F0</color>
-    <color name="text_secondary">#B0B0B0</color>
+    <color name="neutral_dark_bg">#0F1424</color>
+    <color name="neutral_dark_surface">#1A2138</color>
+    <color name="neutral_dark_surface_variant">#232C4A</color>
+    <color name="neutral_dark_outline">#33415F</color>
+    <color name="neutral_dark_text_primary">#ECEFF5</color>
+    <color name="neutral_dark_text_secondary">#A3AEBF</color>
 
-    <!-- Light Theme Soft Colors -->
-    <color name="bg_light_soft">#F5F5F7</color>
-    <color name="bg_card_light">#FFFFFF</color>
-    <color name="text_primary_light">#1D1D1F</color>
-    <color name="text_secondary_light">#86868B</color>
+    <!-- Theme 1: Neon / Violet -->
+    <color name="neon_light_primary">#7C3AED</color>
+    <color name="neon_light_on_primary">#FFFFFF</color>
+    <color name="neon_light_secondary">#0E7490</color>
+    <color name="neon_light_on_secondary">#FFFFFF</color>
+    <color name="neon_light_tertiary">#BE185D</color>
 
-    <!-- Material 3 Overrides -->
-    <color name="primary">#9D50BB</color>
-    <color name="secondary">#00F2FE</color>
-    <color name="tertiary">#FF007A</color>
+    <color name="neon_dark_primary">#C4B5FD</color>
+    <color name="neon_dark_on_primary">#1A103D</color>
+    <color name="neon_dark_secondary">#67E8F9</color>
+    <color name="neon_dark_on_secondary">#082F49</color>
+    <color name="neon_dark_tertiary">#F472B6</color>
 
-    <!-- Theme Palettes -->
-    <color name="primary_deep">#9D50BB</color>
-    <color name="secondary_teal">#00F2FE</color>
-    <color name="accent_amber">#FF007A</color>
-    <color name="bg_light_paper">#F5F5F7</color>
-    <color name="text_main_light">#1D1D1F</color>
-    <color name="text_sub_light">#86868B</color>
-    <color name="bg_dark_midnight">#0A0E21</color>
-    <color name="bg_dark_surface">#161B33</color>
-    <color name="text_main_dark">#F0F0F0</color>
-    <color name="text_sub_dark">#B0B0B0</color>
+    <!-- Theme 2: Ocean -->
+    <color name="ocean_light_primary">#0369A1</color>
+    <color name="ocean_light_on_primary">#FFFFFF</color>
+    <color name="ocean_light_secondary">#0F766E</color>
+    <color name="ocean_light_on_secondary">#FFFFFF</color>
 
-    <!-- Theme Variations -->
-    <!-- Ocean -->
-    <color name="ocean_primary">#0077BE</color>
-    <color name="ocean_secondary">#00A3E0</color>
-    <!-- Forest -->
-    <color name="forest_primary">#2D5A27</color>
-    <color name="forest_secondary">#78AB46</color>
-    <!-- Sunset -->
-    <color name="sunset_primary">#E65100</color>
-    <color name="sunset_secondary">#FFB300</color>
-    <!-- Royal -->
-    <color name="royal_primary">#4B0082</color>
-    <color name="royal_secondary">#FFD700</color>
+    <color name="ocean_dark_primary">#7DD3FC</color>
+    <color name="ocean_dark_on_primary">#082F49</color>
+    <color name="ocean_dark_secondary">#5EEAD4</color>
+    <color name="ocean_dark_on_secondary">#042F2E</color>
+
+    <!-- Theme 3: Forest -->
+    <color name="forest_light_primary">#2E6A3E</color>
+    <color name="forest_light_on_primary">#FFFFFF</color>
+    <color name="forest_light_secondary">#3F6212</color>
+    <color name="forest_light_on_secondary">#FFFFFF</color>
+
+    <color name="forest_dark_primary">#86EFAC</color>
+    <color name="forest_dark_on_primary">#052E16</color>
+    <color name="forest_dark_secondary">#BEF264</color>
+    <color name="forest_dark_on_secondary">#1A2E05</color>
+
+    <!-- Theme 4: Sunset -->
+    <color name="sunset_light_primary">#C2410C</color>
+    <color name="sunset_light_on_primary">#FFFFFF</color>
+    <color name="sunset_light_secondary">#A16207</color>
+    <color name="sunset_light_on_secondary">#FFFFFF</color>
+
+    <color name="sunset_dark_primary">#FDBA74</color>
+    <color name="sunset_dark_on_primary">#431407</color>
+    <color name="sunset_dark_secondary">#FDE047</color>
+    <color name="sunset_dark_on_secondary">#422006</color>
+
+    <!-- Theme 5: Royal -->
+    <color name="royal_light_primary">#5B21B6</color>
+    <color name="royal_light_on_primary">#FFFFFF</color>
+    <color name="royal_light_secondary">#92400E</color>
+    <color name="royal_light_on_secondary">#FFFFFF</color>
+
+    <color name="royal_dark_primary">#D8B4FE</color>
+    <color name="royal_dark_on_primary">#2E1065</color>
+    <color name="royal_dark_secondary">#FCD34D</color>
+    <color name="royal_dark_on_secondary">#451A03</color>
 </resources>

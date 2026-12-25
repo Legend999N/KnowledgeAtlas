@@ -1,17 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:attr/windowBackground"
-    android:orientation="vertical"
-    android:padding="24dp">
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:paddingBottom="@dimen/detail_fab_clearance">
 
-    <TextView
-        android:id="@+id/text_tab_content"
+    <LinearLayout
+        android:id="@+id/detail_tab_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Tab Content"
-        android:textColor="?android:attr/textColorPrimary"
-        android:textSize="16sp" />
+        android:orientation="vertical"
+        android:padding="@dimen/space_lg">
 
-</LinearLayout>
+        <TextView
+            android:id="@+id/text_tab_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.BodyLongForm"
+            android:textIsSelectable="true" />
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

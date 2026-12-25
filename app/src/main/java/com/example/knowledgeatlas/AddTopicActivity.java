@@ -1,6 +1,7 @@
 package com.example.knowledgeatlas;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
 import android.widget.Toast;
@@ -19,6 +20,8 @@ import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.slider.Slider;
 import com.google.firebase.auth.FirebaseAuth;
@@ -33,13 +36,17 @@ public class AddTopicActivity extends AppCompatActivity {
     private TextInputEditText editTitle, editDesc, editNotes, editResources;
     private Spinner spinnerParent;
     private Slider sliderProgress;
-    private TextView textProgressLabel, textAttachments;
+    private TextView textProgressLabel, textAttachmentsEmpty, textHeaderTitle;
+    private ChipGroup chipGroupAttachments;
     private List<Topic> allTopics = new ArrayList<>();
     private List<Topic> parentCandidates = new ArrayList<>();
     private Set<Integer> excludedParentIds = new HashSet<>();
     private int editTopicId = -1;
     private Topic editTopic;
     private List<String> attachedFiles = new ArrayList<>();
+    private final Set<String> newlyAddedPaths = new HashSet<>();
+    private final Set<String> removedPaths = new HashSet<>();
+    private boolean savedSuccessfully = false;
     private int pendingAttachmentCopies = 0;
 
     private final ActivityResultLauncher<String[]> filePickerLauncher = registerForActivityResult(
@@ -58,6 +65,14 @@ public class AddTopicActivity extends AppCompatActivity {
         setContentView(R.layout.activity_add_topic);
         com.example.knowledgeatlas.utils.ThemeUtils.applySystemBarInsets(this);
 
+        Toolbar toolbar = findViewById(R.id.toolbar_add);
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setDisplayShowTitleEnabled(false);
+        }
+
+        textHeaderTitle = findViewById(R.id.text_add_topic_title);
         editTitle = findViewById(R.id.edit_topic_title);
         editDesc = findViewById(R.id.edit_topic_desc);
         editNotes = findViewById(R.id.edit_topic_notes);
@@ -65,7 +80,8 @@ public class AddTopicActivity extends AppCompatActivity {
         spinnerParent = findViewById(R.id.spinner_parent);
         sliderProgress = findViewById(R.id.slider_progress);
         textProgressLabel = findViewById(R.id.text_progress_label);
-        textAttachments = findViewById(R.id.text_attachments_list);
+        textAttachmentsEmpty = findViewById(R.id.text_attachments_empty);
+        chipGroupAttachments = findViewById(R.id.chip_group_attachments);
         MaterialButton saveButton = findViewById(R.id.button_save);
         MaterialButton attachButton = findViewById(R.id.button_add_attachment);
 
@@ -181,7 +197,9 @@ public class AddTopicActivity extends AppCompatActivity {
                         }
                     }
                     ((MaterialButton)findViewById(R.id.button_save)).setText("UPDATE TOPIC");
-                    ((Toolbar)findViewById(R.id.toolbar_add)).setTitle("Edit Topic");
+                    if (textHeaderTitle != null) {
+                        textHeaderTitle.setText("Edit Topic");
+                    }
                     
                     attachedFiles.clear();
                     attachedFiles.addAll(loadedFiles);
@@ -211,6 +229,7 @@ public class AddTopicActivity extends AppCompatActivity {
                 }
                 if (finalSavedPath != null) {
                     attachedFiles.add(finalSavedPath);
+                    newlyAddedPaths.add(finalSavedPath);
                     updateAttachmentsUI();
                 } else {
                     Toast.makeText(this, "Failed to attach file", Toast.LENGTH_SHORT).show();
@@ -242,15 +261,26 @@ public class AddTopicActivity extends AppCompatActivity {
     }
 
     private void updateAttachmentsUI() {
+        chipGroupAttachments.removeAllViews();
         if (attachedFiles.isEmpty()) {
-            textAttachments.setText("No files attached");
-        } else {
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < attachedFiles.size(); i++) {
-                if (i > 0) sb.append(", ");
-                sb.append(AttachmentUtils.getDisplayName(new File(attachedFiles.get(i))));
-            }
-            textAttachments.setText(sb.toString());
+            textAttachmentsEmpty.setVisibility(View.VISIBLE);
+            chipGroupAttachments.setVisibility(View.GONE);
+            return;
+        }
+        textAttachmentsEmpty.setVisibility(View.GONE);
+        chipGroupAttachments.setVisibility(View.VISIBLE);
+        for (String path : new ArrayList<>(attachedFiles)) {
+            Chip chip = new Chip(this);
+            chip.setText(AttachmentUtils.getDisplayName(new File(path)));
+            chip.setCloseIconVisible(true);
+            chip.setCheckable(false);
+            chip.setEnsureMinTouchTargetSize(true);
+            chip.setOnCloseIconClickListener(v -> {
+                attachedFiles.remove(path);
+                removedPaths.add(path);
+                updateAttachmentsUI();
+            });
+            chipGroupAttachments.addView(chip);
         }
     }
 
@@ -283,9 +313,12 @@ public class AddTopicActivity extends AppCompatActivity {
 
         int progressValue = (int) sliderProgress.getValue();
         String encodedLocalFiles = AttachmentUtils.encodeLocalFiles(attachedFiles);
+        List<String> retainedSnapshot = new ArrayList<>(attachedFiles);
+        List<String> removedSnapshot = new ArrayList<>(removedPaths);
 
         Integer finalSelectedParentId = selectedParentId;
         AppExecutors.getInstance().diskIO().execute(() -> {
+            AppDatabase db = AppDatabase.getInstance(this);
             if (editTopicId != -1 && editTopic != null) {
                 editTopic.title = title;
                 editTopic.description = desc;
@@ -295,20 +328,52 @@ public class AddTopicActivity extends AppCompatActivity {
                 editTopic.progress = progressValue;
                 editTopic.isCompleted = (progressValue == 100);
                 editTopic.localFiles = encodedLocalFiles;
-                AppDatabase.getInstance(this).topicDao().updateTopic(editTopic);
+                db.topicDao().updateTopic(editTopic);
             } else {
                 Topic newTopic = new Topic(title, desc, notes, resources, 1, finalSelectedParentId, userId);
                 newTopic.progress = progressValue;
                 newTopic.isCompleted = (progressValue == 100);
                 newTopic.localFiles = encodedLocalFiles;
-                AppDatabase.getInstance(this).topicDao().insertTopic(newTopic);
+                db.topicDao().insertTopic(newTopic);
+            }
+            if (!removedSnapshot.isEmpty()) {
+                List<String> stillNeeded = new ArrayList<>();
+                if (editTopicId != -1) {
+                    stillNeeded.addAll(db.topicDao().getOtherTopicLocalFiles(editTopicId));
+                } else {
+                    stillNeeded.addAll(db.topicDao().getOtherTopicLocalFiles(-1));
+                }
+                if (!retainedSnapshot.isEmpty()) {
+                    stillNeeded.add(AttachmentUtils.encodeLocalFiles(retainedSnapshot));
+                }
+                AttachmentUtils.deleteUnreferencedAttachments(getApplicationContext(), removedSnapshot, stillNeeded);
             }
             AppExecutors.getInstance().mainThread().execute(() -> {
+                savedSuccessfully = true;
                 if (!isFinishing() && !isDestroyed()) {
                     Toast.makeText(this, editTopicId != -1 ? "Topic Updated" : "Topic Saved", Toast.LENGTH_SHORT).show();
                     finish();
                 }
             });
         });
+    }
+
+    @Override
+    public boolean onSupportNavigateUp() {
+        getOnBackPressedDispatcher().onBackPressed();
+        return true;
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (isFinishing() && !savedSuccessfully && !newlyAddedPaths.isEmpty()) {
+            List<String> unsaved = new ArrayList<>(newlyAddedPaths);
+            android.content.Context appContext = getApplicationContext();
+            AppExecutors.getInstance().diskIO().execute(() -> {
+                List<String> referenced = AppDatabase.getInstance(appContext).topicDao().getOtherTopicLocalFiles(-1);
+                AttachmentUtils.deleteUnreferencedAttachments(appContext, unsaved, referenced);
+            });
+        }
+        super.onDestroy();
     }
 }
