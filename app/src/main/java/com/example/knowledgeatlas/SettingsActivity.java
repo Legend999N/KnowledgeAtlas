@@ -11,6 +11,8 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.knowledgeatlas.utils.AppExecutors;
+import com.example.knowledgeatlas.utils.AttachmentUtils;
 import com.example.knowledgeatlas.utils.ThemeUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.imageview.ShapeableImageView;
@@ -19,8 +21,6 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -39,22 +39,35 @@ public class SettingsActivity extends AppCompatActivity {
     );
 
     private void saveProfileImageLocally(Uri uri) {
-        try {
-            File file = new File(getFilesDir(), "profile_photo.jpg");
-            InputStream is = getContentResolver().openInputStream(uri);
-            FileOutputStream fos = new FileOutputStream(file);
-            byte[] buffer = new byte[1024];
-            int read;
-            while ((read = is.read(buffer)) != -1) {
-                fos.write(buffer, 0, read);
-            }
-            is.close();
-            fos.close();
-            selectedImageUri = Uri.fromFile(file);
-            imageProfile.setImageURI(selectedImageUri);
-        } catch (Exception e) {
-            Toast.makeText(this, "Failed to load image", Toast.LENGTH_SHORT).show();
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) {
+            Toast.makeText(this, "Not signed in", Toast.LENGTH_SHORT).show();
+            return;
         }
+        String uid = user.getUid();
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            Uri savedUri = null;
+            try {
+                File file = AttachmentUtils.getUserProfilePhotoFile(getApplicationContext(), uid);
+                AttachmentUtils.copyUriToFile(getContentResolver(), uri, file);
+                savedUri = Uri.fromFile(file);
+            } catch (Exception ignored) {
+                savedUri = null;
+            }
+            Uri finalSavedUri = savedUri;
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (finalSavedUri != null) {
+                    selectedImageUri = finalSavedUri;
+                    imageProfile.setImageURI(null);
+                    imageProfile.setImageURI(selectedImageUri);
+                } else {
+                    Toast.makeText(this, "Failed to load image", Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
     }
 
     @Override

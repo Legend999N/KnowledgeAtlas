@@ -25,6 +25,9 @@ public interface TopicDao {
     @Query("SELECT * FROM topics WHERE userId = :userId")
     List<Topic> getAllTopics(String userId);
 
+    @Query("SELECT * FROM topics WHERE id = :topicId AND userId = :userId LIMIT 1")
+    Topic getTopicById(int topicId, String userId);
+
     @Query("SELECT * FROM topics WHERE categoryId = :categoryId AND userId = :userId")
     List<Topic> getTopicsByCategory(int categoryId, String userId);
 

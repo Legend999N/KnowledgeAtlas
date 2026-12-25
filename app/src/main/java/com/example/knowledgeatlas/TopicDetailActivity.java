@@ -17,6 +17,7 @@ import com.example.knowledgeatlas.fragments.OverviewFragment;
 import com.example.knowledgeatlas.fragments.ResourcesFragment;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
+import com.example.knowledgeatlas.utils.AttachmentUtils;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.google.firebase.auth.FirebaseAuth;
@@ -28,14 +29,20 @@ import android.content.Intent;
 import androidx.appcompat.app.AlertDialog;
 import android.widget.Toast;
 
+import java.util.HashSet;
 import java.util.List;
-import java.util.concurrent.Executors;
+import java.util.Set;
 
 public class TopicDetailActivity extends AppCompatActivity {
 
+    public static final String EXTRA_TOPIC_ID = "TOPIC_ID";
+
+    private int topicId = -1;
     private Topic currentTopic;
     private ViewPager2 viewPager;
     private TabLayout tabLayout;
+    private TabLayoutMediator tabLayoutMediator;
+    private boolean hasLoadedOnce = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,54 +60,90 @@ public class TopicDetailActivity extends AppCompatActivity {
         viewPager = findViewById(R.id.view_pager);
         tabLayout = findViewById(R.id.tab_layout);
 
-        String topicTitle = getIntent().getStringExtra("TOPIC_TITLE");
-        if (topicTitle != null) {
-            loadTopicDetails(topicTitle);
+        topicId = getIntent().getIntExtra(EXTRA_TOPIC_ID, -1);
+        if (topicId == -1) {
+            Toast.makeText(this, "Topic not found", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
         }
+        loadTopicDetails(topicId);
 
         findViewById(R.id.fab_mark_learned).setOnClickListener(v -> markAsLearned());
     }
 
     private void markAsLearned() {
         if (currentTopic == null) return;
-        
+
         AppExecutors.getInstance().diskIO().execute(() -> {
             currentTopic.isCompleted = true;
             currentTopic.progress = 100;
             AppDatabase.getInstance(this).topicDao().updateTopic(currentTopic);
             AppExecutors.getInstance().mainThread().execute(() -> {
-                Toast.makeText(this, "Topic Completed!", Toast.LENGTH_SHORT).show();
+                if (!isFinishing() && !isDestroyed()) {
+                    Toast.makeText(this, "Topic Completed!", Toast.LENGTH_SHORT).show();
+                }
             });
         });
     }
 
-    private void loadTopicDetails(String title) {
+    private void loadTopicDetails(int id) {
         String userId = FirebaseAuth.getInstance().getUid();
-        if (userId == null) return;
+        if (userId == null) {
+            finish();
+            return;
+        }
 
         AppExecutors.getInstance().diskIO().execute(() -> {
-            // Find topic by title in DB
-            List<Topic> topics = AppDatabase.getInstance(this).topicDao().getAllTopics(userId);
-            for (Topic t : topics) {
-                if (t.title.equals(title)) {
-                    currentTopic = t;
-                    break;
+            AppDatabase db = AppDatabase.getInstance(this);
+            Topic loadedTopic = db.topicDao().getTopicById(id, userId);
+            if (loadedTopic != null && loadedTopic.localFiles != null && !loadedTopic.localFiles.isEmpty()) {
+                Set<String> sharedLegacyPaths = collectOtherTopicAttachmentPaths(db.topicDao().getAllTopics(userId), loadedTopic.id);
+                AttachmentUtils.MigrationResult migration = AttachmentUtils.migrateLegacyAttachments(
+                        getApplicationContext(),
+                        loadedTopic.localFiles,
+                        sharedLegacyPaths
+                );
+                if (migration.changed) {
+                    loadedTopic.localFiles = AttachmentUtils.encodeLocalFiles(migration.paths);
+                    db.topicDao().updateTopic(loadedTopic);
                 }
             }
 
             AppExecutors.getInstance().mainThread().execute(() -> {
-                if (currentTopic != null) {
-                    TextView titleText = findViewById(R.id.text_detail_title);
-                    if (titleText != null) {
-                        titleText.setText(currentTopic.title);
-                    }
-                    setupViewPager();
+                if (isFinishing() || isDestroyed()) {
+                    return;
                 }
+                if (loadedTopic == null) {
+                    Toast.makeText(this, "Topic not found", Toast.LENGTH_SHORT).show();
+                    finish();
+                    return;
+                }
+                currentTopic = loadedTopic;
+                hasLoadedOnce = true;
+                TextView titleText = findViewById(R.id.text_detail_title);
+                if (titleText != null) {
+                    titleText.setText(currentTopic.title);
+                }
+                invalidateOptionsMenu();
+                setupViewPager();
             });
         });
     }
 
+    private Set<String> collectOtherTopicAttachmentPaths(List<Topic> topics, int excludedTopicId) {
+        Set<String> paths = new HashSet<>();
+        for (Topic topic : topics) {
+            if (topic.id == excludedTopicId) continue;
+            paths.addAll(AttachmentUtils.decodeLocalFiles(topic.localFiles));
+        }
+        return paths;
+    }
+
     private void setupViewPager() {
+        int previousTab = viewPager.getCurrentItem();
+        if (tabLayoutMediator != null) {
+            tabLayoutMediator.detach();
+        }
         viewPager.setAdapter(new FragmentStateAdapter(this) {
             @NonNull
             @Override
@@ -109,7 +152,7 @@ public class TopicDetailActivity extends AppCompatActivity {
                 String notes = currentTopic != null ? currentTopic.notes : "";
                 String res = currentTopic != null ? currentTopic.resources : "";
                 String locals = currentTopic != null ? currentTopic.localFiles : "";
-                
+
                 switch (position) {
                     case 0: return OverviewFragment.newInstance(desc);
                     case 1: return NotesFragment.newInstance(notes);
@@ -124,20 +167,24 @@ public class TopicDetailActivity extends AppCompatActivity {
             }
         });
 
-        new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> {
+        tabLayoutMediator = new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> {
             switch (position) {
                 case 0: tab.setText("Overview"); break;
                 case 1: tab.setText("Notes"); break;
                 case 2: tab.setText("Resources"); break;
             }
-        }).attach();
+        });
+        tabLayoutMediator.attach();
+        if (previousTab > 0 && previousTab < 3) {
+            viewPager.setCurrentItem(previousTab, false);
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (currentTopic != null) {
-            loadTopicDetails(currentTopic.title);
+        if (hasLoadedOnce && topicId != -1) {
+            loadTopicDetails(topicId);
         }
     }
 
@@ -205,11 +252,15 @@ public class TopicDetailActivity extends AppCompatActivity {
     }
 
     private void deleteTopic() {
+        if (currentTopic == null) return;
+        Topic topicToDelete = currentTopic;
         AppExecutors.getInstance().diskIO().execute(() -> {
-            AppDatabase.getInstance(this).topicDao().deleteTopic(currentTopic);
+            AppDatabase.getInstance(this).topicDao().deleteTopic(topicToDelete);
             AppExecutors.getInstance().mainThread().execute(() -> {
-                Toast.makeText(this, "Topic deleted", Toast.LENGTH_SHORT).show();
-                finish();
+                if (!isFinishing() && !isDestroyed()) {
+                    Toast.makeText(this, "Topic deleted", Toast.LENGTH_SHORT).show();
+                    finish();
+                }
             });
         });
     }

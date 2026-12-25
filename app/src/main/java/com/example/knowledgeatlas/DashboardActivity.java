@@ -72,7 +72,7 @@ public class DashboardActivity extends AppCompatActivity {
     private void setupViewPager(List<Topic> topics) {
         com.example.knowledgeatlas.adapters.DashboardAdapter adapter = new com.example.knowledgeatlas.adapters.DashboardAdapter(topics, topic -> {
             android.content.Intent intent = new android.content.Intent(this, TopicDetailActivity.class);
-            intent.putExtra("TOPIC_TITLE", topic.title);
+            intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, topic.id);
             startActivity(intent);
         });
         viewPager.setAdapter(adapter);

@@ -76,7 +76,7 @@ public class DashboardFragment extends Fragment {
     private void setupViewPager(List<Topic> topics) {
         DashboardAdapter adapter = new DashboardAdapter(topics, topic -> {
             Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
-            intent.putExtra("TOPIC_TITLE", topic.title);
+            intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, topic.id);
             startActivity(intent);
         });
         viewPager.setAdapter(adapter);

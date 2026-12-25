@@ -27,6 +27,11 @@ public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHol
         this.listener = listener;
     }
 
+    public void updateTopics(List<Topic> newTopics) {
+        this.topics = newTopics;
+        notifyDataSetChanged();
+    }
+
     @NonNull
     @Override
     public TopicViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {

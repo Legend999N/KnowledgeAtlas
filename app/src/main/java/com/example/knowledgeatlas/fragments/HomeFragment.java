@@ -72,6 +72,7 @@ public class HomeFragment extends Fragment {
                     }
                     
                     Category cat = new Category(topic.title, "default_icon", childCount, topic.progress, userId);
+                    cat.id = topic.id;
                     displayCategories.add(cat);
                 }
             }
@@ -80,7 +81,7 @@ public class HomeFragment extends Fragment {
                 if (isAdded() && getContext() != null) {
                     CategoryAdapter adapter = new CategoryAdapter(displayCategories, category -> {
                         Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
-                        intent.putExtra("TOPIC_TITLE", category.name);
+                        intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, category.id);
                         startActivity(intent);
                     });
                     recyclerView.setAdapter(adapter);

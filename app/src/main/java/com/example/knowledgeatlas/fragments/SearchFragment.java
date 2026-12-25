@@ -1,5 +1,6 @@
 package com.example.knowledgeatlas.fragments;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
@@ -7,6 +8,7 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -20,78 +22,122 @@ import com.example.knowledgeatlas.adapters.TopicAdapter;
 import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
+import com.google.android.material.search.SearchBar;
 import com.google.android.material.search.SearchView;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class SearchFragment extends Fragment {
 
-    private RecyclerView recyclerView;
-    private TopicAdapter adapter;
+    private TopicAdapter resultsAdapter;
+    private TopicAdapter overlayAdapter;
+    private SearchBar searchBar;
+    private SearchView searchView;
     private List<Topic> allTopics = new ArrayList<>();
+    private String currentQuery = "";
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_search, container, false);
 
-        recyclerView = view.findViewById(R.id.recycler_search_results);
+        searchBar = view.findViewById(R.id.search_bar);
+        searchView = view.findViewById(R.id.search_view);
+
+        RecyclerView recyclerView = view.findViewById(R.id.recycler_search_results);
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+        resultsAdapter = createTopicAdapter();
+        recyclerView.setAdapter(resultsAdapter);
 
-        loadAllTopics();
+        RecyclerView overlayRecyclerView = view.findViewById(R.id.recycler_search_view_results);
+        overlayRecyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+        overlayAdapter = createTopicAdapter();
+        overlayRecyclerView.setAdapter(overlayAdapter);
 
-        SearchView searchView = view.findViewById(R.id.search_view);
-        searchView.getEditText().addTextChangedListener(new TextWatcher() {
+        EditText searchEditText = searchView.getEditText();
+        searchEditText.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                filterTopics(s.toString());
+                currentQuery = s != null ? s.toString() : "";
+                filterTopics(currentQuery);
             }
 
             @Override
             public void afterTextChanged(Editable s) {}
         });
 
+        searchEditText.setOnEditorActionListener((v, actionId, event) -> {
+            CharSequence text = searchView.getText();
+            currentQuery = text != null ? text.toString() : "";
+            searchBar.setText(currentQuery);
+            filterTopics(currentQuery);
+            searchView.hide();
+            return true;
+        });
+
+        loadAllTopics();
+
         return view;
     }
 
-    private void loadAllTopics() {
-        String userId = FirebaseAuth.getInstance().getUid();
-        if (userId == null) return;
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadAllTopics();
+    }
 
+    private TopicAdapter createTopicAdapter() {
+        return new TopicAdapter(new ArrayList<>(), topic -> {
+            Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
+            intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, topic.id);
+            startActivity(intent);
+        });
+    }
+
+    private void loadAllTopics() {
+        Context context = getContext();
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (context == null || userId == null) return;
+
+        Context appContext = context.getApplicationContext();
         AppExecutors.getInstance().diskIO().execute(() -> {
-            allTopics = AppDatabase.getInstance(getContext()).topicDao().getAllTopics(userId);
+            List<Topic> loaded = AppDatabase.getInstance(appContext).topicDao().getAllTopics(userId);
             AppExecutors.getInstance().mainThread().execute(() -> {
-                updateAdapter(allTopics);
+                if (!isAdded()) return;
+                allTopics = loaded;
+                filterTopics(currentQuery);
             });
         });
     }
 
     private void filterTopics(String query) {
-        if (query.isEmpty()) {
-            updateAdapter(allTopics);
+        String normalized = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        if (normalized.isEmpty()) {
+            updateAdapters(allTopics);
             return;
         }
-        
+
         List<Topic> filtered = new ArrayList<>();
         for (Topic t : allTopics) {
-            if (t.title.toLowerCase().contains(query.toLowerCase())) {
+            if (t.title != null && t.title.toLowerCase(Locale.ROOT).contains(normalized)) {
                 filtered.add(t);
             }
         }
-        updateAdapter(filtered);
+        updateAdapters(filtered);
     }
 
-    private void updateAdapter(List<Topic> displayList) {
-        adapter = new TopicAdapter(displayList, topic -> {
-            Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
-            intent.putExtra("TOPIC_TITLE", topic.title);
-            startActivity(intent);
-        });
-        recyclerView.setAdapter(adapter);
+    private void updateAdapters(List<Topic> displayList) {
+        if (resultsAdapter != null) {
+            resultsAdapter.updateTopics(displayList);
+        }
+        if (overlayAdapter != null) {
+            overlayAdapter.updateTopics(displayList);
+        }
     }
 }

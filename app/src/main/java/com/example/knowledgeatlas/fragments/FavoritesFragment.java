@@ -39,16 +39,19 @@ public class FavoritesFragment extends Fragment {
     }
 
     private void loadFavorites(RecyclerView recyclerView) {
+        android.content.Context context = getContext();
         String userId = FirebaseAuth.getInstance().getUid();
-        if (userId == null) return;
+        if (context == null || userId == null) return;
 
+        android.content.Context appContext = context.getApplicationContext();
         AppExecutors.getInstance().diskIO().execute(() -> {
-            List<Topic> favorites = AppDatabase.getInstance(getContext()).topicDao().getFavoriteTopics(userId);
-            
+            List<Topic> favorites = AppDatabase.getInstance(appContext).topicDao().getFavoriteTopics(userId);
+
             AppExecutors.getInstance().mainThread().execute(() -> {
+                if (!isAdded()) return;
                 TopicAdapter adapter = new TopicAdapter(favorites, topic -> {
                     Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
-                    intent.putExtra("TOPIC_TITLE", topic.title);
+                    intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, topic.id);
                     startActivity(intent);
                 });
                 recyclerView.setAdapter(adapter);

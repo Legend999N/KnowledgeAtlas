@@ -39,7 +39,7 @@ public class AtlasFragment extends Fragment {
         mapView = view.findViewById(R.id.knowledge_map_view);
         mapView.setOnNodeClickListener(topic -> {
             Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
-            intent.putExtra("TOPIC_TITLE", topic.title);
+            intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, topic.id);
             startActivity(intent);
         });
 

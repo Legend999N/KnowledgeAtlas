@@ -8,8 +8,6 @@ import android.widget.TextView;
 import android.net.Uri;
 import android.database.Cursor;
 import android.provider.OpenableColumns;
-import java.io.InputStream;
-import java.io.FileOutputStream;
 import java.io.File;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -19,13 +17,16 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
+import com.example.knowledgeatlas.utils.AttachmentUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.slider.Slider;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class AddTopicActivity extends AppCompatActivity {
 
@@ -37,6 +38,7 @@ public class AddTopicActivity extends AppCompatActivity {
     private int editTopicId = -1;
     private Topic editTopic;
     private List<String> attachedFiles = new ArrayList<>();
+    private int pendingAttachmentCopies = 0;
 
     private final ActivityResultLauncher<String[]> filePickerLauncher = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(),
@@ -108,7 +110,25 @@ public class AddTopicActivity extends AppCompatActivity {
                 }
             }
             if (editTopic != null) {
+                Set<String> otherPaths = new HashSet<>();
+                for (Topic t : allTopics) {
+                    if (t.id == editTopic.id) continue;
+                    otherPaths.addAll(AttachmentUtils.decodeLocalFiles(t.localFiles));
+                }
+                AttachmentUtils.MigrationResult migration = AttachmentUtils.migrateLegacyAttachments(
+                        getApplicationContext(),
+                        editTopic.localFiles,
+                        otherPaths
+                );
+                if (migration.changed) {
+                    editTopic.localFiles = AttachmentUtils.encodeLocalFiles(migration.paths);
+                    AppDatabase.getInstance(this).topicDao().updateTopic(editTopic);
+                }
+                List<String> loadedFiles = migration.paths;
                 AppExecutors.getInstance().mainThread().execute(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
                     editTitle.setText(editTopic.title);
                     editDesc.setText(editTopic.description);
                     editNotes.setText(editTopic.notes);
@@ -127,52 +147,62 @@ public class AddTopicActivity extends AppCompatActivity {
                     ((MaterialButton)findViewById(R.id.button_save)).setText("UPDATE TOPIC");
                     ((Toolbar)findViewById(R.id.toolbar_add)).setTitle("Edit Topic");
                     
-                    if (editTopic.localFiles != null && !editTopic.localFiles.isEmpty()) {
-                        String[] files = editTopic.localFiles.split("\\|");
-                        for (String f : files) attachedFiles.add(f);
-                        updateAttachmentsUI();
-                    }
+                    attachedFiles.clear();
+                    attachedFiles.addAll(loadedFiles);
+                    updateAttachmentsUI();
                 });
             }
         });
     }
 
     private void saveFileLocally(Uri uri) {
-        try {
-            String fileName = getFileName(uri);
-            File file = new File(getFilesDir(), fileName);
-            InputStream is = getContentResolver().openInputStream(uri);
-            FileOutputStream fos = new FileOutputStream(file);
-            byte[] buffer = new byte[1024];
-            int read;
-            while ((read = is.read(buffer)) != -1) {
-                fos.write(buffer, 0, read);
+        pendingAttachmentCopies++;
+        String rawName = getFileName(uri);
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            String savedPath = null;
+            try {
+                File file = AttachmentUtils.createUniqueAttachmentFile(getApplicationContext(), rawName);
+                AttachmentUtils.copyUriToFile(getContentResolver(), uri, file);
+                savedPath = file.getCanonicalPath();
+            } catch (Exception ignored) {
+                savedPath = null;
             }
-            is.close();
-            fos.close();
-            attachedFiles.add(file.getAbsolutePath());
-            updateAttachmentsUI();
-        } catch (Exception e) {
-            Toast.makeText(this, "Failed to attach file", Toast.LENGTH_SHORT).show();
-        }
+            String finalSavedPath = savedPath;
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                pendingAttachmentCopies = Math.max(0, pendingAttachmentCopies - 1);
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (finalSavedPath != null) {
+                    attachedFiles.add(finalSavedPath);
+                    updateAttachmentsUI();
+                } else {
+                    Toast.makeText(this, "Failed to attach file", Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
     }
 
     private String getFileName(Uri uri) {
         String result = null;
-        if (uri.getScheme().equals("content")) {
+        if ("content".equals(uri.getScheme())) {
             try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
                 if (cursor != null && cursor.moveToFirst()) {
                     int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
                     if (idx != -1) result = cursor.getString(idx);
                 }
+            } catch (Exception ignored) {
+                result = null;
             }
         }
         if (result == null) {
             result = uri.getPath();
-            int cut = result.lastIndexOf('/');
-            if (cut != -1) result = result.substring(cut + 1);
+            if (result != null) {
+                int cut = result.lastIndexOf('/');
+                if (cut != -1) result = result.substring(cut + 1);
+            }
         }
-        return result;
+        return AttachmentUtils.sanitizeFileName(result);
     }
 
     private void updateAttachmentsUI() {
@@ -180,19 +210,23 @@ public class AddTopicActivity extends AppCompatActivity {
             textAttachments.setText("No files attached");
         } else {
             StringBuilder sb = new StringBuilder();
-            for (String path : attachedFiles) {
-                File f = new File(path);
-                sb.append(f.getName()).append(", ");
+            for (int i = 0; i < attachedFiles.size(); i++) {
+                if (i > 0) sb.append(", ");
+                sb.append(AttachmentUtils.getDisplayName(new File(attachedFiles.get(i))));
             }
             textAttachments.setText(sb.toString());
         }
     }
 
     private void saveTopic() {
-        String title = editTitle.getText().toString().trim();
-        String desc = editDesc.getText().toString().trim();
-        String notes = editNotes.getText().toString().trim();
-        String resources = editResources.getText().toString().trim();
+        if (pendingAttachmentCopies > 0) {
+            Toast.makeText(this, "Please wait for attachment to finish loading", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String title = editTitle.getText() != null ? editTitle.getText().toString().trim() : "";
+        String desc = editDesc.getText() != null ? editDesc.getText().toString().trim() : "";
+        String notes = editNotes.getText() != null ? editNotes.getText().toString().trim() : "";
+        String resources = editResources.getText() != null ? editResources.getText().toString().trim() : "";
 
         if (title.isEmpty()) {
             editTitle.setError("Title required");
@@ -201,7 +235,7 @@ public class AddTopicActivity extends AppCompatActivity {
 
         int parentIdx = spinnerParent.getSelectedItemPosition();
         Integer selectedParentId = null;
-        if (parentIdx > 0) {
+        if (parentIdx > 0 && parentIdx - 1 < allTopics.size()) {
             selectedParentId = allTopics.get(parentIdx - 1).id;
         }
 
@@ -209,8 +243,7 @@ public class AddTopicActivity extends AppCompatActivity {
         if (userId == null) return;
 
         int progressValue = (int) sliderProgress.getValue();
-        StringBuilder localFilesStr = new StringBuilder();
-        for (String f : attachedFiles) localFilesStr.append(f).append("|");
+        String encodedLocalFiles = AttachmentUtils.encodeLocalFiles(attachedFiles);
 
         Integer finalSelectedParentId = selectedParentId;
         AppExecutors.getInstance().diskIO().execute(() -> {
@@ -222,18 +255,20 @@ public class AddTopicActivity extends AppCompatActivity {
                 editTopic.parentTopicId = finalSelectedParentId;
                 editTopic.progress = progressValue;
                 editTopic.isCompleted = (progressValue == 100);
-                editTopic.localFiles = localFilesStr.toString();
+                editTopic.localFiles = encodedLocalFiles;
                 AppDatabase.getInstance(this).topicDao().updateTopic(editTopic);
             } else {
                 Topic newTopic = new Topic(title, desc, notes, resources, 1, finalSelectedParentId, userId);
                 newTopic.progress = progressValue;
                 newTopic.isCompleted = (progressValue == 100);
-                newTopic.localFiles = localFilesStr.toString();
+                newTopic.localFiles = encodedLocalFiles;
                 AppDatabase.getInstance(this).topicDao().insertTopic(newTopic);
             }
             AppExecutors.getInstance().mainThread().execute(() -> {
-                Toast.makeText(this, editTopicId != -1 ? "Topic Updated" : "Topic Saved", Toast.LENGTH_SHORT).show();
-                finish();
+                if (!isFinishing() && !isDestroyed()) {
+                    Toast.makeText(this, editTopicId != -1 ? "Topic Updated" : "Topic Saved", Toast.LENGTH_SHORT).show();
+                    finish();
+                }
             });
         });
     }

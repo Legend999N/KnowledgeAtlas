@@ -36,6 +36,7 @@ public class KnowledgeMapView extends View {
     private boolean isMapDragging = false;
     private boolean hasMovedSignificant = false;
     private Node draggedNode = null;
+    private Node pressedNode = null;
     
     private long touchStartTime;
     private float touchSlop;
@@ -293,7 +294,7 @@ public class KnowledgeMapView extends View {
         float x = event.getX();
         float y = event.getY();
 
-        switch (event.getAction() & MotionEvent.ACTION_MASK) {
+        switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 touchStartTime = System.currentTimeMillis();
                 startTouchX = x;
@@ -301,25 +302,30 @@ public class KnowledgeMapView extends View {
                 lastTouchX = x;
                 lastTouchY = y;
                 hasMovedSignificant = false;
-                
+
                 // Adjust for scale and offset
                 float transformedX = (x - offsetX) / scaleFactor;
                 float transformedY = (y - offsetY) / scaleFactor;
-                
-                draggedNode = findNodeAt(transformedX, transformedY);
-                // Prevent dragging the root node
-                if (draggedNode != null && draggedNode.parent == null) {
-                    draggedNode = null;
-                }
+
+                pressedNode = findNodeAt(transformedX, transformedY);
+                // Prevent dragging root nodes, while still allowing taps to open them
+                draggedNode = (pressedNode != null && pressedNode.parent != null) ? pressedNode : null;
                 isMapDragging = (draggedNode == null);
                 break;
 
+            case MotionEvent.ACTION_POINTER_DOWN:
+                hasMovedSignificant = true;
+                pressedNode = null;
+                draggedNode = null;
+                isMapDragging = false;
+                break;
+
             case MotionEvent.ACTION_MOVE:
-                if (scaleGestureDetector.isInProgress()) break;
-                
+                if (scaleGestureDetector.isInProgress() || event.getPointerCount() > 1) break;
+
                 float dx = x - lastTouchX;
                 float dy = y - lastTouchY;
-                
+
                 if (Math.abs(x - startTouchX) > touchSlop || Math.abs(y - startTouchY) > touchSlop) {
                     hasMovedSignificant = true;
                 }
@@ -339,15 +345,23 @@ public class KnowledgeMapView extends View {
             case MotionEvent.ACTION_UP:
                 long duration = System.currentTimeMillis() - touchStartTime;
                 // Only open info if it was a quick tap and NOT a significant move
-                if (duration < LONG_PRESS_THRESHOLD && !hasMovedSignificant && draggedNode != null) {
+                if (duration < LONG_PRESS_THRESHOLD && !hasMovedSignificant && pressedNode != null) {
                     if (onNodeClickListener != null) {
-                        onNodeClickListener.onNodeClick(draggedNode.topic);
+                        onNodeClickListener.onNodeClick(pressedNode.topic);
                     }
+                    performClick();
                 }
+                pressedNode = null;
                 draggedNode = null;
                 isMapDragging = false;
                 hasMovedSignificant = false;
-                performClick();
+                break;
+
+            case MotionEvent.ACTION_CANCEL:
+                pressedNode = null;
+                draggedNode = null;
+                isMapDragging = false;
+                hasMovedSignificant = false;
                 break;
         }
         return true;
@@ -375,11 +389,13 @@ public class KnowledgeMapView extends View {
     }
 
     private Node findNodeAt(float x, float y) {
-        for (Node node : nodes) {
+        for (int i = nodes.size() - 1; i >= 0; i--) {
+            Node node = nodes.get(i);
             float dx = x - node.x;
             float dy = y - node.y;
             float dist = (float) Math.sqrt(dx * dx + dy * dy);
-            float radius = node.parent == null ? NODE_RADIUS_ROOT : NODE_RADIUS_CHILD;
+            float radius = node.parent == null ? NODE_RADIUS_ROOT
+                    : (node.children.isEmpty() ? NODE_RADIUS_GRANDCHILD : NODE_RADIUS_CHILD);
             if (dist < radius * 1.5f) return node;
         }
         return null;
