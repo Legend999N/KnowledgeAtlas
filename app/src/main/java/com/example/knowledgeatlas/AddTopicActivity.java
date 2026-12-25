@@ -35,6 +35,8 @@ public class AddTopicActivity extends AppCompatActivity {
     private Slider sliderProgress;
     private TextView textProgressLabel, textAttachments;
     private List<Topic> allTopics = new ArrayList<>();
+    private List<Topic> parentCandidates = new ArrayList<>();
+    private Set<Integer> excludedParentIds = new HashSet<>();
     private int editTopicId = -1;
     private Topic editTopic;
     private List<String> attachedFiles = new ArrayList<>();
@@ -54,6 +56,7 @@ public class AddTopicActivity extends AppCompatActivity {
         com.example.knowledgeatlas.utils.ThemeUtils.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_topic);
+        com.example.knowledgeatlas.utils.ThemeUtils.applySystemBarInsets(this);
 
         editTitle = findViewById(R.id.edit_topic_title);
         editDesc = findViewById(R.id.edit_topic_desc);
@@ -84,21 +87,54 @@ public class AddTopicActivity extends AppCompatActivity {
         if (userId == null) return;
 
         AppExecutors.getInstance().diskIO().execute(() -> {
-            allTopics = AppDatabase.getInstance(this).topicDao().getAllTopics(userId);
+            List<Topic> loaded = AppDatabase.getInstance(this).topicDao().getAllTopics(userId);
+            Set<Integer> excluded = computeExcludedParentIds(loaded, editTopicId);
+            List<Topic> candidates = new ArrayList<>();
             List<String> titles = new ArrayList<>();
             titles.add("None (Root Topic)");
-            for (Topic t : allTopics) titles.add(t.title);
+            for (Topic t : loaded) {
+                if (!excluded.contains(t.id)) {
+                    candidates.add(t);
+                    titles.add(t.title);
+                }
+            }
 
             AppExecutors.getInstance().mainThread().execute(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                allTopics = loaded;
+                excludedParentIds = excluded;
+                parentCandidates = candidates;
                 ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, titles);
                 adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
                 spinnerParent.setAdapter(adapter);
-                
+
                 if (editTopicId != -1) {
                     loadEditData();
                 }
             });
         });
+    }
+
+    private Set<Integer> computeExcludedParentIds(List<Topic> topics, int targetTopicId) {
+        Set<Integer> excluded = new HashSet<>();
+        if (targetTopicId == -1) {
+            return excluded;
+        }
+        excluded.add(targetTopicId);
+        boolean added;
+        do {
+            added = false;
+            for (Topic t : topics) {
+                if (t.parentTopicId != null
+                        && excluded.contains(t.parentTopicId)
+                        && excluded.add(t.id)) {
+                    added = true;
+                }
+            }
+        } while (added);
+        return excluded;
     }
 
     private void loadEditData() {
@@ -137,8 +173,8 @@ public class AddTopicActivity extends AppCompatActivity {
                     textProgressLabel.setText("Progress: " + editTopic.progress + "%");
                     
                     if (editTopic.parentTopicId != null) {
-                        for (int i = 0; i < allTopics.size(); i++) {
-                            if (allTopics.get(i).id == editTopic.parentTopicId) {
+                        for (int i = 0; i < parentCandidates.size(); i++) {
+                            if (parentCandidates.get(i).id == editTopic.parentTopicId) {
                                 spinnerParent.setSelection(i + 1);
                                 break;
                             }
@@ -235,8 +271,11 @@ public class AddTopicActivity extends AppCompatActivity {
 
         int parentIdx = spinnerParent.getSelectedItemPosition();
         Integer selectedParentId = null;
-        if (parentIdx > 0 && parentIdx - 1 < allTopics.size()) {
-            selectedParentId = allTopics.get(parentIdx - 1).id;
+        if (parentIdx > 0 && parentIdx - 1 < parentCandidates.size()) {
+            int candidateId = parentCandidates.get(parentIdx - 1).id;
+            if (!excludedParentIds.contains(candidateId)) {
+                selectedParentId = candidateId;
+            }
         }
 
         String userId = FirebaseAuth.getInstance().getUid();

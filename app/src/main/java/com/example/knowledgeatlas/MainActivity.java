@@ -1,41 +1,51 @@
 package com.example.knowledgeatlas;
 
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.os.Bundle;
+import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.GravityCompat;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 
-import android.view.Menu;
-import android.content.Intent;
-import android.widget.TextView;
-import android.widget.ImageView;
-import android.view.View;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
 import com.example.knowledgeatlas.fragments.AtlasFragment;
 import com.example.knowledgeatlas.fragments.FavoritesFragment;
 import com.example.knowledgeatlas.fragments.HomeFragment;
 import com.example.knowledgeatlas.fragments.ProfileFragment;
 import com.example.knowledgeatlas.fragments.ProgressFragment;
 import com.example.knowledgeatlas.fragments.SearchFragment;
+import com.example.knowledgeatlas.utils.AttachmentUtils;
+import com.example.knowledgeatlas.utils.AuthHelper;
+import com.example.knowledgeatlas.utils.ThemeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationView;
-import com.example.knowledgeatlas.utils.ThemeUtils;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 public class MainActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener {
 
     private DrawerLayout drawerLayout;
+    private NavigationView navigationView;
     private BottomNavigationView bottomNavigationView;
+    private int appliedTheme;
+    private boolean showingFavorites = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        appliedTheme = ThemeUtils.getTheme(this);
         ThemeUtils.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
@@ -47,23 +57,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         }
 
         drawerLayout = findViewById(R.id.drawer_layout);
-        NavigationView navigationView = findViewById(R.id.navigation_view);
+        navigationView = findViewById(R.id.navigation_view);
         navigationView.setNavigationItemSelectedListener(this);
-
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user != null && navigationView.getHeaderCount() > 0) {
-            View headerView = navigationView.getHeaderView(0);
-            TextView emailText = headerView.findViewById(R.id.text_header_email);
-            ImageView profileImage = headerView.findViewById(R.id.image_header_profile);
-            
-            if (emailText != null) {
-                emailText.setText(user.getEmail());
-            }
-            if (profileImage != null) {
-                // Use default logo to avoid permission crashes for now
-                profileImage.setImageResource(R.drawable.logo);
-            }
-        }
+        refreshDrawerHeader();
 
         ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(this, drawerLayout, toolbar,
                 R.string.navigation_drawer_open, R.string.navigation_drawer_close);
@@ -71,25 +67,11 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         toggle.syncState();
 
         bottomNavigationView = findViewById(R.id.bottom_navigation);
-        bottomNavigationView.setOnItemSelectedListener(item -> {
-            Fragment selectedFragment = null;
-            int itemId = item.getItemId();
-            if (itemId == R.id.nav_home) {
-                selectedFragment = new com.example.knowledgeatlas.fragments.HomeFragment();
-            } else if (itemId == R.id.nav_atlas) {
-                selectedFragment = new AtlasFragment();
-            } else if (itemId == R.id.nav_search) {
-                selectedFragment = new SearchFragment();
-            } else if (itemId == R.id.nav_progress) {
-                selectedFragment = new ProgressFragment();
-            } else if (itemId == R.id.nav_profile) {
-                selectedFragment = new ProfileFragment();
+        bottomNavigationView.setOnItemSelectedListener(item -> selectBottomNavItem(item.getItemId()));
+        bottomNavigationView.setOnItemReselectedListener(item -> {
+            if (showingFavorites) {
+                selectBottomNavItem(item.getItemId());
             }
-
-            if (selectedFragment != null) {
-                replaceFragment(selectedFragment);
-            }
-            return true;
         });
 
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
@@ -112,6 +94,74 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (ThemeUtils.getTheme(this) != appliedTheme) {
+            recreate();
+            return;
+        }
+        refreshDrawerHeader();
+    }
+
+    private void refreshDrawerHeader() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || navigationView == null || navigationView.getHeaderCount() == 0) {
+            return;
+        }
+        View headerView = navigationView.getHeaderView(0);
+        TextView emailText = headerView.findViewById(R.id.text_header_email);
+        ImageView profileImage = headerView.findViewById(R.id.image_header_profile);
+
+        if (emailText != null) {
+            emailText.setText(user.getEmail());
+        }
+        if (profileImage != null) {
+            AttachmentUtils.bindProfilePhoto(
+                    this,
+                    profileImage,
+                    user.getUid(),
+                    user.getPhotoUrl(),
+                    R.drawable.logo
+            );
+        }
+    }
+
+    private boolean selectBottomNavItem(int itemId) {
+        Fragment selectedFragment = null;
+        if (itemId == R.id.nav_home) {
+            selectedFragment = new HomeFragment();
+        } else if (itemId == R.id.nav_atlas) {
+            selectedFragment = new AtlasFragment();
+        } else if (itemId == R.id.nav_search) {
+            selectedFragment = new SearchFragment();
+        } else if (itemId == R.id.nav_progress) {
+            selectedFragment = new ProgressFragment();
+        } else if (itemId == R.id.nav_profile) {
+            selectedFragment = new ProfileFragment();
+        }
+
+        if (selectedFragment != null) {
+            showingFavorites = false;
+            Menu menu = bottomNavigationView.getMenu();
+            menu.setGroupCheckable(0, true, true);
+            MenuItem selectedItem = menu.findItem(itemId);
+            if (selectedItem != null) {
+                selectedItem.setChecked(true);
+            }
+            replaceFragment(selectedFragment);
+        }
+        return true;
+    }
+
+    private void clearBottomNavSelection() {
+        Menu menu = bottomNavigationView.getMenu();
+        menu.setGroupCheckable(0, true, false);
+        for (int i = 0; i < menu.size(); i++) {
+            menu.getItem(i).setChecked(false);
+        }
+    }
+
+    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.main_menu, menu);
         return true;
@@ -120,12 +170,11 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_theme) {
-            int currentMode = AppCompatDelegate.getDefaultNightMode();
-            if (currentMode == AppCompatDelegate.MODE_NIGHT_YES) {
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-            } else {
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
-            }
+            int nightMask = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            int nextMode = (nightMask == Configuration.UI_MODE_NIGHT_YES)
+                    ? AppCompatDelegate.MODE_NIGHT_NO
+                    : AppCompatDelegate.MODE_NIGHT_YES;
+            ThemeUtils.setNightMode(this, nextMode);
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -134,20 +183,23 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     @Override
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
-        
-        if (id == R.id.nav_dashboard || id == R.id.nav_home) {
-            // Both "Home" and "Dashboard" in side drawer go to Cards Activity
+
+        if (id == R.id.nav_dashboard) {
             startActivity(new Intent(this, DashboardActivity.class));
         } else if (id == R.id.nav_home_drawer) {
             bottomNavigationView.setSelectedItemId(R.id.nav_atlas);
         } else if (id == R.id.nav_favorites) {
+            showingFavorites = true;
+            clearBottomNavSelection();
             replaceFragment(new FavoritesFragment());
         } else if (id == R.id.nav_statistics) {
             bottomNavigationView.setSelectedItemId(R.id.nav_progress);
         } else if (id == R.id.nav_settings) {
             startActivity(new Intent(this, SettingsActivity.class));
+        } else if (id == R.id.nav_about) {
+            showAboutDialog();
         } else if (id == R.id.nav_logout) {
-            com.example.knowledgeatlas.utils.AuthHelper.signOut(this);
+            AuthHelper.signOut(this);
         } else if (id == R.id.nav_exit) {
             showExitConfirmation();
         }
@@ -164,8 +216,25 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         }
     }
 
+    private void showAboutDialog() {
+        String version = "1.0";
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (info.versionName != null) {
+                version = info.versionName;
+            }
+        } catch (PackageManager.NameNotFoundException ignored) {
+            // Use fallback version string
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("About " + getString(R.string.app_name))
+                .setMessage("Version " + version + "\n\nOrganize topics, notes, attachments, and learning progress in an interactive knowledge map.")
+                .setPositiveButton("OK", null)
+                .show();
+    }
+
     private void showExitConfirmation() {
-        new androidx.appcompat.app.AlertDialog.Builder(this)
+        new AlertDialog.Builder(this)
                 .setTitle("Exit App")
                 .setMessage("Are you sure you want to exit?")
                 .setPositiveButton("Yes", (dialog, which) -> finish())

@@ -25,30 +25,38 @@ import java.util.List;
 
 public class FavoritesFragment extends Fragment {
 
+    private RecyclerView recyclerView;
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_favorites, container, false);
 
-        RecyclerView recyclerView = view.findViewById(R.id.recycler_favorites);
+        recyclerView = view.findViewById(R.id.recycler_favorites);
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
 
-        loadFavorites(recyclerView);
+        loadFavorites();
 
         return view;
     }
 
-    private void loadFavorites(RecyclerView recyclerView) {
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadFavorites();
+    }
+
+    private void loadFavorites() {
         android.content.Context context = getContext();
         String userId = FirebaseAuth.getInstance().getUid();
-        if (context == null || userId == null) return;
+        if (context == null || userId == null || recyclerView == null) return;
 
         android.content.Context appContext = context.getApplicationContext();
         AppExecutors.getInstance().diskIO().execute(() -> {
             List<Topic> favorites = AppDatabase.getInstance(appContext).topicDao().getFavoriteTopics(userId);
 
             AppExecutors.getInstance().mainThread().execute(() -> {
-                if (!isAdded()) return;
+                if (!isAdded() || recyclerView == null) return;
                 TopicAdapter adapter = new TopicAdapter(favorites, topic -> {
                     Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
                     intent.putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, topic.id);

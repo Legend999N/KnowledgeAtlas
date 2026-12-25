@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -97,6 +98,91 @@ public final class AttachmentUtils {
             throw new SecurityException("Invalid profile photo path");
         }
         return photoFile;
+    }
+
+    @Nullable
+    public static File getExistingUserProfilePhoto(@NonNull Context context, @Nullable String userId) {
+        if (userId == null || userId.isEmpty()) {
+            return null;
+        }
+        try {
+            File file = getUserProfilePhotoFile(context, userId);
+            return file.exists() && file.isFile() ? file : null;
+        } catch (IOException | SecurityException e) {
+            return null;
+        }
+    }
+
+    public static void bindProfilePhoto(
+            @NonNull Context context,
+            @NonNull android.widget.ImageView imageView,
+            @Nullable String userId,
+            @Nullable Uri fallbackPhotoUri,
+            int fallbackResId
+    ) {
+        File localPhoto = getExistingUserProfilePhoto(context, userId);
+        if (localPhoto != null) {
+            imageView.setImageURI(null);
+            imageView.setImageURI(Uri.fromFile(localPhoto));
+            return;
+        }
+        if (fallbackPhotoUri != null && "file".equals(fallbackPhotoUri.getScheme())) {
+            String path = fallbackPhotoUri.getPath();
+            if (path != null) {
+                File legacyFile = new File(path);
+                if (legacyFile.exists() && legacyFile.isFile()) {
+                    try {
+                        if (isDirectChildOfDirectory(legacyFile, context.getFilesDir())) {
+                            imageView.setImageURI(null);
+                            imageView.setImageURI(Uri.fromFile(legacyFile));
+                            return;
+                        }
+                    } catch (IOException ignored) {
+                        // Fall through to default resource
+                    }
+                }
+            }
+        }
+        imageView.setImageResource(fallbackResId);
+    }
+
+    public static void deleteUnreferencedAttachments(
+            @NonNull Context context,
+            @NonNull List<String> candidatePaths,
+            @Nullable List<String> otherStoredLocalFilesList
+    ) {
+        if (candidatePaths.isEmpty()) {
+            return;
+        }
+        Set<String> stillReferenced = new HashSet<>();
+        if (otherStoredLocalFilesList != null) {
+            for (String stored : otherStoredLocalFilesList) {
+                for (String refPath : decodeLocalFiles(stored)) {
+                    stillReferenced.add(canonicalOrRaw(refPath));
+                }
+            }
+        }
+        for (String path : candidatePaths) {
+            if (path == null || path.isEmpty()) {
+                continue;
+            }
+            if (stillReferenced.contains(canonicalOrRaw(path))) {
+                continue;
+            }
+            File shareable = resolveShareableFile(context, path);
+            if (shareable != null) {
+                //noinspection ResultOfMethodCallIgnored
+                shareable.delete();
+            }
+        }
+    }
+
+    private static String canonicalOrRaw(@NonNull String path) {
+        try {
+            return new File(path).getCanonicalPath();
+        } catch (IOException e) {
+            return path;
+        }
     }
 
     public static String getDisplayName(@NonNull File file) {

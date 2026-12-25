@@ -22,12 +22,17 @@ import com.example.knowledgeatlas.TopicDetailActivity;
 import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
+import com.example.knowledgeatlas.utils.AttachmentUtils;
 import com.example.knowledgeatlas.views.KnowledgeMapView;
 import com.google.firebase.auth.FirebaseAuth;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class AtlasFragment extends Fragment {
+
+    private static final String PREF_ATLAS = "atlas_prefs";
+    private static final String KEY_MAP_CLEARED_PREFIX = "map_cleared_";
 
     private KnowledgeMapView mapView;
 
@@ -71,7 +76,9 @@ public class AtlasFragment extends Fragment {
     }
 
     private void showDeleteMapConfirmation() {
-        new AlertDialog.Builder(getContext())
+        Context context = getContext();
+        if (context == null) return;
+        new AlertDialog.Builder(context)
                 .setTitle("Delete Map")
                 .setMessage("Are you sure you want to delete ALL nodes and reset your atlas?")
                 .setPositiveButton("Delete All", (dialog, which) -> clearMap())
@@ -80,16 +87,30 @@ public class AtlasFragment extends Fragment {
     }
 
     private void clearMap() {
+        Context context = getContext();
         String userId = FirebaseAuth.getInstance().getUid();
-        if (userId == null) return;
+        if (context == null || userId == null) return;
 
+        Context appContext = context.getApplicationContext();
         AppExecutors.getInstance().diskIO().execute(() -> {
-            AppDatabase db = AppDatabase.getInstance(getContext());
+            AppDatabase db = AppDatabase.getInstance(appContext);
             List<Topic> all = db.topicDao().getAllTopics(userId);
+            List<String> filesToCheck = new ArrayList<>();
+            for (Topic t : all) {
+                filesToCheck.addAll(AttachmentUtils.decodeLocalFiles(t.localFiles));
+            }
+            List<String> otherUsersFiles = db.topicDao().getOtherUsersLocalFiles(userId);
             for (Topic t : all) {
                 db.topicDao().deleteTopic(t);
             }
+            AttachmentUtils.deleteUnreferencedAttachments(appContext, filesToCheck, otherUsersFiles);
+            appContext.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean(KEY_MAP_CLEARED_PREFIX + userId, true)
+                    .apply();
+
             AppExecutors.getInstance().mainThread().execute(() -> {
+                if (!isAdded() || getContext() == null) return;
                 Toast.makeText(getContext(), "Map cleared", Toast.LENGTH_SHORT).show();
                 loadTopics();
             });
@@ -106,20 +127,23 @@ public class AtlasFragment extends Fragment {
         Context context = getContext();
         if (context == null) return;
 
+        Context appContext = context.getApplicationContext();
         AppExecutors.getInstance().diskIO().execute(() -> {
-            AppDatabase db = AppDatabase.getInstance(context);
+            AppDatabase db = AppDatabase.getInstance(appContext);
             if (db == null) return;
-            
+
             String userId = FirebaseAuth.getInstance().getUid();
             if (userId == null) return;
-            
+
             List<Topic> topics = db.topicDao().getAllTopics(userId);
-            
-            // Seed sample data if empty
-            if (topics.isEmpty()) {
+            boolean mapCleared = appContext.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE)
+                    .getBoolean(KEY_MAP_CLEARED_PREFIX + userId, false);
+
+            // Seed sample data once unless the user explicitly cleared their map
+            if (topics.isEmpty() && !mapCleared) {
                 Topic root = new Topic("MindVerse Atlas", "Your knowledge universe.", "Welcome to MindVerse. Create topics to expand your atlas.", "", 1, null, userId);
                 db.topicDao().insertTopic(root);
-                
+
                 // Re-fetch to get the root with its generated ID
                 List<Topic> updatedTopics = db.topicDao().getAllTopics(userId);
                 if (!updatedTopics.isEmpty()) {

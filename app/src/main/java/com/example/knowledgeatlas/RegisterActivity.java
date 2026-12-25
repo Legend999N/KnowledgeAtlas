@@ -30,6 +30,7 @@ public class RegisterActivity extends AppCompatActivity {
         ThemeUtils.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_register);
+        ThemeUtils.applySystemBarInsets(this);
 
         mAuth = FirebaseAuth.getInstance();
 

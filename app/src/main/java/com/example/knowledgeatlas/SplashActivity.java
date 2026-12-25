@@ -34,6 +34,7 @@ public class SplashActivity extends AppCompatActivity {
         ThemeUtils.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
+        ThemeUtils.applySystemBarInsets(this);
 
         ImageView logo = findViewById(R.id.logo);
 

@@ -37,6 +37,15 @@ public interface TopicDao {
     @Query("SELECT * FROM topics WHERE isFavorite = 1 AND userId = :userId")
     List<Topic> getFavoriteTopics(String userId);
 
+    @Query("UPDATE topics SET parentTopicId = :newParentId WHERE parentTopicId = :deletedTopicId AND userId = :userId")
+    void reparentChildren(int deletedTopicId, Integer newParentId, String userId);
+
+    @Query("SELECT localFiles FROM topics WHERE id != :excludedTopicId AND localFiles IS NOT NULL AND localFiles != ''")
+    List<String> getOtherTopicLocalFiles(int excludedTopicId);
+
+    @Query("SELECT localFiles FROM topics WHERE userId != :userId AND localFiles IS NOT NULL AND localFiles != ''")
+    List<String> getOtherUsersLocalFiles(String userId);
+
     @Insert
     void insertCategory(Category category);
 

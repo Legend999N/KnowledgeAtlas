@@ -46,6 +46,7 @@ public class LoginActivity extends AppCompatActivity {
         ThemeUtils.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
+        ThemeUtils.applySystemBarInsets(this);
 
         mAuth = FirebaseAuth.getInstance();
         credentialManager = CredentialManager.create(this);

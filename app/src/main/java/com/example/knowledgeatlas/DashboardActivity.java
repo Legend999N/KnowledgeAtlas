@@ -23,12 +23,14 @@ public class DashboardActivity extends AppCompatActivity {
 
     private ViewPager2 viewPager;
     private TextView textNoTopics;
+    private boolean hasLoadedOnce = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         ThemeUtils.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_dashboard);
+        ThemeUtils.applySystemBarInsets(this);
 
         androidx.appcompat.widget.Toolbar toolbar = findViewById(R.id.toolbar_dashboard);
         setSupportActionBar(toolbar);
@@ -41,6 +43,14 @@ public class DashboardActivity extends AppCompatActivity {
         textNoTopics = findViewById(R.id.text_no_topics);
 
         loadTopics();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (hasLoadedOnce) {
+            loadTopics();
+        }
     }
 
     private void loadTopics() {
@@ -57,6 +67,10 @@ public class DashboardActivity extends AppCompatActivity {
             }
 
             AppExecutors.getInstance().mainThread().execute(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                hasLoadedOnce = true;
                 if (nonRoots.isEmpty()) {
                     textNoTopics.setVisibility(View.VISIBLE);
                     viewPager.setVisibility(View.GONE);
@@ -96,7 +110,7 @@ public class DashboardActivity extends AppCompatActivity {
 
     @Override
     public boolean onSupportNavigateUp() {
-        onBackPressed();
+        getOnBackPressedDispatcher().onBackPressed();
         return true;
     }
 }

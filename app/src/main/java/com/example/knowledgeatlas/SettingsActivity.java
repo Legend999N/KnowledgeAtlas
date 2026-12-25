@@ -1,9 +1,7 @@
 package com.example.knowledgeatlas;
 
-import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.Toast;
 
@@ -27,7 +25,8 @@ public class SettingsActivity extends AppCompatActivity {
     private TextInputEditText editName;
     private ShapeableImageView imageProfile;
     private RadioGroup radioGroupThemes;
-    private Uri selectedImageUri;
+    private boolean photoCopyInProgress = false;
+    private boolean photoUpdated = false;
 
     private final ActivityResultLauncher<String> pickImageLauncher = registerForActivityResult(
             new ActivityResultContracts.GetContent(),
@@ -44,6 +43,7 @@ public class SettingsActivity extends AppCompatActivity {
             Toast.makeText(this, "Not signed in", Toast.LENGTH_SHORT).show();
             return;
         }
+        photoCopyInProgress = true;
         String uid = user.getUid();
         AppExecutors.getInstance().diskIO().execute(() -> {
             Uri savedUri = null;
@@ -56,13 +56,14 @@ public class SettingsActivity extends AppCompatActivity {
             }
             Uri finalSavedUri = savedUri;
             AppExecutors.getInstance().mainThread().execute(() -> {
+                photoCopyInProgress = false;
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
                 if (finalSavedUri != null) {
-                    selectedImageUri = finalSavedUri;
+                    photoUpdated = true;
                     imageProfile.setImageURI(null);
-                    imageProfile.setImageURI(selectedImageUri);
+                    imageProfile.setImageURI(finalSavedUri);
                 } else {
                     Toast.makeText(this, "Failed to load image", Toast.LENGTH_SHORT).show();
                 }
@@ -75,6 +76,7 @@ public class SettingsActivity extends AppCompatActivity {
         ThemeUtils.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
+        ThemeUtils.applySystemBarInsets(this);
 
         androidx.appcompat.widget.Toolbar toolbar = findViewById(R.id.toolbar_settings);
         setSupportActionBar(toolbar);
@@ -92,13 +94,13 @@ public class SettingsActivity extends AppCompatActivity {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user != null) {
             editName.setText(user.getDisplayName());
-            if (user.getPhotoUrl() != null) {
-                try {
-                    imageProfile.setImageURI(user.getPhotoUrl());
-                } catch (Exception e) {
-                    imageProfile.setImageResource(R.drawable.logo);
-                }
-            }
+            AttachmentUtils.bindProfilePhoto(
+                    this,
+                    imageProfile,
+                    user.getUid(),
+                    user.getPhotoUrl(),
+                    R.drawable.logo
+            );
         }
 
         // Set current theme in radio group
@@ -117,10 +119,15 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void saveSettings() {
-        String newName = editName.getText().toString().trim();
+        if (photoCopyInProgress) {
+            Toast.makeText(this, "Please wait for profile photo to finish loading", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String newName = editName.getText() != null ? editName.getText().toString().trim() : "";
         int selectedTheme = ThemeUtils.THEME_NEON;
         int checkedId = radioGroupThemes.getCheckedRadioButtonId();
-        
+
         if (checkedId == R.id.radio_ocean) selectedTheme = ThemeUtils.THEME_OCEAN;
         else if (checkedId == R.id.radio_forest) selectedTheme = ThemeUtils.THEME_FOREST;
         else if (checkedId == R.id.radio_sunset) selectedTheme = ThemeUtils.THEME_SUNSET;
@@ -129,33 +136,36 @@ public class SettingsActivity extends AppCompatActivity {
         ThemeUtils.setTheme(this, selectedTheme);
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user != null && !newName.isEmpty()) {
-            UserProfileChangeRequest.Builder builder = new UserProfileChangeRequest.Builder().setDisplayName(newName);
-            if (selectedImageUri != null) {
-                builder.setPhotoUri(selectedImageUri);
-            }
-            user.updateProfile(builder.build()).addOnCompleteListener(task -> {
+        String existingName = user != null && user.getDisplayName() != null ? user.getDisplayName().trim() : "";
+        boolean nameChanged = !newName.isEmpty() && !newName.equals(existingName);
+
+        if (user != null && nameChanged) {
+            UserProfileChangeRequest request = new UserProfileChangeRequest.Builder()
+                    .setDisplayName(newName)
+                    .build();
+            user.updateProfile(request).addOnCompleteListener(this, task -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 if (task.isSuccessful()) {
-                    Toast.makeText(this, "Settings Saved. Restarting app...", Toast.LENGTH_SHORT).show();
-                    restartApp();
+                    Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show();
+                    finish();
+                } else {
+                    Exception ex = task.getException();
+                    String msg = ex != null && ex.getMessage() != null ? ex.getMessage() : "Please try again.";
+                    Toast.makeText(this, "Failed to update profile: " + msg, Toast.LENGTH_LONG).show();
                 }
             });
         } else {
-            Toast.makeText(this, "Theme Updated. Restarting app...", Toast.LENGTH_SHORT).show();
-            restartApp();
+            String message = photoUpdated ? "Profile photo and theme saved" : "Settings saved";
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+            finish();
         }
-    }
-
-    private void restartApp() {
-        Intent intent = new Intent(this, SplashActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
     }
 
     @Override
     public boolean onSupportNavigateUp() {
-        onBackPressed();
+        getOnBackPressedDispatcher().onBackPressed();
         return true;
     }
 }

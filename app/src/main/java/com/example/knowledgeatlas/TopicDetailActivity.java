@@ -18,6 +18,7 @@ import com.example.knowledgeatlas.fragments.ResourcesFragment;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.google.firebase.auth.FirebaseAuth;
@@ -42,6 +43,7 @@ public class TopicDetailActivity extends AppCompatActivity {
     private ViewPager2 viewPager;
     private TabLayout tabLayout;
     private TabLayoutMediator tabLayoutMediator;
+    private ExtendedFloatingActionButton fabMarkLearned;
     private boolean hasLoadedOnce = false;
 
     @Override
@@ -49,6 +51,7 @@ public class TopicDetailActivity extends AppCompatActivity {
         com.example.knowledgeatlas.utils.ThemeUtils.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_topic_detail);
+        com.example.knowledgeatlas.utils.ThemeUtils.applySystemBarInsets(this);
 
         Toolbar toolbar = findViewById(R.id.toolbar_detail);
         setSupportActionBar(toolbar);
@@ -59,6 +62,7 @@ public class TopicDetailActivity extends AppCompatActivity {
 
         viewPager = findViewById(R.id.view_pager);
         tabLayout = findViewById(R.id.tab_layout);
+        fabMarkLearned = findViewById(R.id.fab_mark_learned);
 
         topicId = getIntent().getIntExtra(EXTRA_TOPIC_ID, -1);
         if (topicId == -1) {
@@ -68,11 +72,22 @@ public class TopicDetailActivity extends AppCompatActivity {
         }
         loadTopicDetails(topicId);
 
-        findViewById(R.id.fab_mark_learned).setOnClickListener(v -> markAsLearned());
+        fabMarkLearned.setOnClickListener(v -> markAsLearned());
+    }
+
+    private void updateMarkLearnedButton() {
+        if (fabMarkLearned == null || currentTopic == null) return;
+        if (currentTopic.isCompleted) {
+            fabMarkLearned.setText("Completed");
+            fabMarkLearned.setEnabled(false);
+        } else {
+            fabMarkLearned.setText("Mark Learned");
+            fabMarkLearned.setEnabled(true);
+        }
     }
 
     private void markAsLearned() {
-        if (currentTopic == null) return;
+        if (currentTopic == null || currentTopic.isCompleted) return;
 
         AppExecutors.getInstance().diskIO().execute(() -> {
             currentTopic.isCompleted = true;
@@ -80,6 +95,7 @@ public class TopicDetailActivity extends AppCompatActivity {
             AppDatabase.getInstance(this).topicDao().updateTopic(currentTopic);
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (!isFinishing() && !isDestroyed()) {
+                    updateMarkLearnedButton();
                     Toast.makeText(this, "Topic Completed!", Toast.LENGTH_SHORT).show();
                 }
             });
@@ -125,6 +141,7 @@ public class TopicDetailActivity extends AppCompatActivity {
                     titleText.setText(currentTopic.title);
                 }
                 invalidateOptionsMenu();
+                updateMarkLearnedButton();
                 setupViewPager();
             });
         });
@@ -253,9 +270,16 @@ public class TopicDetailActivity extends AppCompatActivity {
 
     private void deleteTopic() {
         if (currentTopic == null) return;
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (userId == null) return;
         Topic topicToDelete = currentTopic;
+        List<String> filesToCheck = AttachmentUtils.decodeLocalFiles(topicToDelete.localFiles);
         AppExecutors.getInstance().diskIO().execute(() -> {
-            AppDatabase.getInstance(this).topicDao().deleteTopic(topicToDelete);
+            AppDatabase db = AppDatabase.getInstance(this);
+            List<String> otherFiles = db.topicDao().getOtherTopicLocalFiles(topicToDelete.id);
+            db.topicDao().reparentChildren(topicToDelete.id, topicToDelete.parentTopicId, userId);
+            db.topicDao().deleteTopic(topicToDelete);
+            AttachmentUtils.deleteUnreferencedAttachments(getApplicationContext(), filesToCheck, otherFiles);
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (!isFinishing() && !isDestroyed()) {
                     Toast.makeText(this, "Topic deleted", Toast.LENGTH_SHORT).show();
