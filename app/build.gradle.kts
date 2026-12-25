@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.knowledgeatlas"
+        applicationId = "io.github.legend999n.knowledgeatlas"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
@@ -40,8 +40,10 @@ dependencies {
     implementation(libs.constraintlayout)
     implementation(libs.material)
     implementation(platform("com.google.firebase:firebase-bom:34.15.0"))
-    implementation("com.google.firebase:firebase-analytics")
     implementation(libs.firebase.auth)
+    implementation(libs.credentials)
+    implementation(libs.credentials.play.services.auth)
+    implementation(libs.googleid)
     implementation(libs.room.runtime)
     annotationProcessor(libs.room.compiler)
     testImplementation(libs.junit)

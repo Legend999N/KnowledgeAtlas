@@ -59,10 +59,9 @@ public class ProfileFragment extends Fragment {
         view.findViewById(R.id.button_edit_profile).setOnClickListener(v -> showEditNameDialog());
 
         view.findViewById(R.id.button_logout).setOnClickListener(v -> {
-            FirebaseAuth.getInstance().signOut();
-            Intent intent = new Intent(getActivity(), LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
+            if (getActivity() != null) {
+                com.example.knowledgeatlas.utils.AuthHelper.signOut(getActivity());
+            }
         });
 
         return view;

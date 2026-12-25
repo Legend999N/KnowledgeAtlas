@@ -3,38 +3,50 @@ package com.example.knowledgeatlas;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.knowledgeatlas.utils.ThemeUtils;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
 public class SplashActivity extends AppCompatActivity {
 
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable navigateRunnable = () -> {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        Intent next = user != null
+                ? new Intent(SplashActivity.this, MainActivity.class)
+                : new Intent(SplashActivity.this, LoginActivity.class);
+        startActivity(next);
+        finish();
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        com.example.knowledgeatlas.utils.ThemeUtils.applyTheme(this);
+        ThemeUtils.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
 
         ImageView logo = findViewById(R.id.logo);
 
-        // Simple animation
         Animation fadeIn = AnimationUtils.loadAnimation(this, android.R.anim.fade_in);
         fadeIn.setDuration(1500);
         logo.startAnimation(fadeIn);
 
-        new Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-            if (user != null) {
-                startActivity(new Intent(SplashActivity.this, MainActivity.class));
-            } else {
-                startActivity(new Intent(SplashActivity.this, LoginActivity.class));
-            }
-            finish();
-        }, 2000);
+        handler.postDelayed(navigateRunnable, 2000);
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacks(navigateRunnable);
+        super.onDestroy();
     }
 }
