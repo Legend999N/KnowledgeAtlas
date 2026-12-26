@@ -1,10 +1,14 @@
 package com.example.knowledgeatlas;
 
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
@@ -18,6 +22,7 @@ import com.example.knowledgeatlas.fragments.ResourcesFragment;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
+import com.example.knowledgeatlas.utils.ExportUtils;
 import com.example.knowledgeatlas.utils.StudyTracker;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.tabs.TabLayout;
@@ -46,6 +51,14 @@ public class TopicDetailActivity extends AppCompatActivity {
     private TabLayoutMediator tabLayoutMediator;
     private ExtendedFloatingActionButton fabMarkLearned;
     private boolean hasLoadedOnce = false;
+    @Nullable
+    private String pendingExportContent;
+
+    private final ActivityResultLauncher<String> saveJsonLauncher =
+            registerForActivityResult(new ActivityResultContracts.CreateDocument(ExportUtils.MIME_JSON), this::writePendingExport);
+
+    private final ActivityResultLauncher<String> saveMarkdownLauncher =
+            registerForActivityResult(new ActivityResultContracts.CreateDocument(ExportUtils.MIME_MARKDOWN), this::writePendingExport);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -240,6 +253,11 @@ public class TopicDetailActivity extends AppCompatActivity {
         } else if (id == R.id.action_favorite) {
             toggleFavorite(item);
             return true;
+        } else if (id == R.id.action_export_topic) {
+            if (currentTopic != null) {
+                showExportBranchDialog();
+            }
+            return true;
         } else if (id == R.id.action_delete) {
             if (currentTopic != null) {
                 showDeleteConfirmation();
@@ -273,6 +291,77 @@ public class TopicDetailActivity extends AppCompatActivity {
         MenuItem favItem = menu.findItem(R.id.action_favorite);
         updateFavoriteIcon(favItem);
         return super.onPrepareOptionsMenu(menu);
+    }
+
+    private void showExportBranchDialog() {
+        if (currentTopic == null) return;
+        String label = currentTopic.title != null ? currentTopic.title : "Branch";
+        String[] options = new String[]{
+                "Save .atlas.json (Shareable)",
+                "Save Markdown (.md)",
+                "Share .atlas.json",
+                "Share Markdown (.md)"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("Export \"" + label + "\"")
+                .setItems(options, (d, which) -> runExportBranch(currentTopic.id, label, which))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void runExportBranch(int rootTopicId, @NonNull String label, int mode) {
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (userId == null) return;
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            List<Topic> allTopics = AppDatabase.getInstance(getApplicationContext()).topicDao().getAllTopics(userId);
+            boolean isJson = (mode == 0 || mode == 2);
+            boolean isShare = (mode == 2 || mode == 3);
+            String fileName = ExportUtils.sanitizeExportBaseName(label) + (isJson ? ".atlas.json" : ".md");
+            String content = isJson
+                    ? ExportUtils.buildAtlasJson(label, "Exported from Knowledge Atlas", allTopics, rootTopicId)
+                    : ExportUtils.buildMarkdown(label, allTopics, rootTopicId);
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (isShare) {
+                    ExportUtils.shareExport(
+                            this,
+                            "Share " + label,
+                            fileName,
+                            isJson ? ExportUtils.MIME_JSON : ExportUtils.MIME_MARKDOWN,
+                            content
+                    );
+                } else {
+                    pendingExportContent = content;
+                    if (isJson) {
+                        saveJsonLauncher.launch(fileName);
+                    } else {
+                        saveMarkdownLauncher.launch(fileName);
+                    }
+                }
+            });
+        });
+    }
+
+    private void writePendingExport(@Nullable Uri uri) {
+        String content = pendingExportContent;
+        pendingExportContent = null;
+        if (uri == null || content == null) return;
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            try {
+                ExportUtils.writeTextToUri(getApplicationContext(), uri, content);
+                AppExecutors.getInstance().mainThread().execute(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(this, "Export saved!", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            } catch (Exception e) {
+                AppExecutors.getInstance().mainThread().execute(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
     }
 
     private void showDeleteConfirmation() {

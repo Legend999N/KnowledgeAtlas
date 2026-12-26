@@ -73,6 +73,18 @@
         app:iconTint="?android:attr/textColorSecondary" />
 
     <com.google.android.material.button.MaterialButton
+        android:id="@+id/action_export_branch"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="start|center_vertical"
+        android:minHeight="@dimen/min_touch_target"
+        android:text="Export Branch"
+        android:textColor="?android:attr/textColorPrimary"
+        app:icon="@android:drawable/ic_menu_share"
+        app:iconTint="?attr/colorPrimary" />
+
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/action_delete_node"
         style="@style/Widget.Material3.Button.TextButton"
         android:layout_width="match_parent"

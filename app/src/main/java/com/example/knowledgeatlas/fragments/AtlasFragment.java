@@ -3,6 +3,7 @@ package com.example.knowledgeatlas.fragments;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -13,6 +14,8 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -29,6 +32,7 @@ import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
+import com.example.knowledgeatlas.utils.ExportUtils;
 import com.example.knowledgeatlas.utils.StudyTracker;
 import com.example.knowledgeatlas.views.KnowledgeMapView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -56,6 +60,14 @@ public class AtlasFragment extends Fragment {
     private Chip chipLayoutToggle;
     private Chip chipToggleBranches;
     private TextView textPriorityLegend;
+    @Nullable
+    private String pendingExportContent;
+
+    private final ActivityResultLauncher<String> saveJsonLauncher =
+            registerForActivityResult(new ActivityResultContracts.CreateDocument(ExportUtils.MIME_JSON), this::writePendingExport);
+
+    private final ActivityResultLauncher<String> saveMarkdownLauncher =
+            registerForActivityResult(new ActivityResultContracts.CreateDocument(ExportUtils.MIME_MARKDOWN), this::writePendingExport);
 
     @Nullable
     @Override
@@ -142,6 +154,10 @@ public class AtlasFragment extends Fragment {
                     }
                     return true;
                 }
+                if (itemId == R.id.action_export_atlas) {
+                    showExportDialog(null, "Knowledge Atlas");
+                    return true;
+                }
                 if (itemId == R.id.action_delete_map) {
                     showDeleteMapConfirmation();
                     return true;
@@ -226,6 +242,11 @@ public class AtlasFragment extends Fragment {
             startActivity(intent);
         });
 
+        sheetView.findViewById(R.id.action_export_branch).setOnClickListener(v -> {
+            dialog.dismiss();
+            showExportDialog(topic.id, topic.title != null ? topic.title : "Branch");
+        });
+
         sheetView.findViewById(R.id.action_delete_node).setOnClickListener(v -> {
             dialog.dismiss();
             confirmDeleteTopic(topic);
@@ -267,6 +288,94 @@ public class AtlasFragment extends Fragment {
                 .setPositiveButton("Delete", (d, which) -> deleteTopic(topic))
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private void showExportDialog(@Nullable Integer rootTopicId, @NonNull String label) {
+        Context context = getContext();
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (context == null || userId == null) return;
+
+        String[] options = new String[]{
+                "Save .atlas.json (Backup / Shareable)",
+                "Save Markdown (.md)",
+                "Share .atlas.json",
+                "Share Markdown (.md)"
+        };
+        new AlertDialog.Builder(context)
+                .setTitle(rootTopicId == null ? "Export Atlas" : "Export \"" + label + "\"")
+                .setItems(options, (d, which) -> runExport(rootTopicId, label, which))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void runExport(@Nullable Integer rootTopicId, @NonNull String label, int mode) {
+        Context context = getContext();
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (context == null || userId == null) return;
+        Context appContext = context.getApplicationContext();
+
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            List<Topic> allTopics = AppDatabase.getInstance(appContext).topicDao().getAllTopics(userId);
+            if (allTopics.isEmpty()) {
+                AppExecutors.getInstance().mainThread().execute(() -> {
+                    if (isAdded() && getContext() != null) {
+                        Toast.makeText(getContext(), "No topics to export yet.", Toast.LENGTH_SHORT).show();
+                    }
+                });
+                return;
+            }
+            boolean isJson = (mode == 0 || mode == 2);
+            boolean isShare = (mode == 2 || mode == 3);
+            String slug = ExportUtils.sanitizeExportBaseName(label);
+            String fileName = slug + (isJson ? ".atlas.json" : ".md");
+            String content = isJson
+                    ? ExportUtils.buildAtlasJson(label, "Exported from Knowledge Atlas", allTopics, rootTopicId)
+                    : ExportUtils.buildMarkdown(label, allTopics, rootTopicId);
+
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (!isAdded() || getContext() == null) return;
+                if (isShare) {
+                    ExportUtils.shareExport(
+                            getContext(),
+                            "Share " + label,
+                            fileName,
+                            isJson ? ExportUtils.MIME_JSON : ExportUtils.MIME_MARKDOWN,
+                            content
+                    );
+                } else {
+                    pendingExportContent = content;
+                    if (isJson) {
+                        saveJsonLauncher.launch(fileName);
+                    } else {
+                        saveMarkdownLauncher.launch(fileName);
+                    }
+                }
+            });
+        });
+    }
+
+    private void writePendingExport(@Nullable Uri uri) {
+        String content = pendingExportContent;
+        pendingExportContent = null;
+        Context context = getContext();
+        if (uri == null || content == null || context == null) return;
+        Context appContext = context.getApplicationContext();
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            try {
+                ExportUtils.writeTextToUri(appContext, uri, content);
+                AppExecutors.getInstance().mainThread().execute(() -> {
+                    if (isAdded() && getContext() != null) {
+                        Toast.makeText(getContext(), "Export saved!", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            } catch (Exception e) {
+                AppExecutors.getInstance().mainThread().execute(() -> {
+                    if (isAdded() && getContext() != null) {
+                        Toast.makeText(getContext(), "Export failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
     }
 
     private void deleteTopic(@NonNull Topic topic) {
