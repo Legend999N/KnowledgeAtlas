@@ -12,6 +12,11 @@
         android:title="Favorite"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/action_flashcards"
+        android:icon="@android:drawable/ic_menu_agenda"
+        android:title="Flashcards"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_export_topic"
         android:icon="@android:drawable/ic_menu_share"
         android:title="Export Branch"

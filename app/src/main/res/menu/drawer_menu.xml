@@ -10,6 +10,10 @@
             android:icon="@drawable/ic_atlas"
             android:title="Dashboard (Cards)" />
         <item
+            android:id="@+id/nav_flashcards"
+            android:icon="@android:drawable/ic_menu_agenda"
+            android:title="Flashcards (Due)" />
+        <item
             android:id="@+id/nav_favorites"
             android:icon="@android:drawable/btn_star"
             android:title="Favorites" />

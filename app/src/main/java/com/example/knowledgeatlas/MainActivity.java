@@ -207,6 +207,8 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
         if (id == R.id.nav_dashboard) {
             startActivity(new Intent(this, DashboardActivity.class));
+        } else if (id == R.id.nav_flashcards) {
+            startActivity(new Intent(this, FlashcardsActivity.class));
         } else if (id == R.id.nav_home_drawer) {
             bottomNavigationView.setSelectedItemId(R.id.nav_atlas);
         } else if (id == R.id.nav_favorites) {

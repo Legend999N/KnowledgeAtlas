@@ -389,6 +389,7 @@ public class AtlasFragment extends Fragment {
             AppDatabase db = AppDatabase.getInstance(appContext);
             List<String> otherFiles = db.topicDao().getOtherTopicLocalFiles(topic.id);
             db.topicDao().reparentChildren(topic.id, topic.parentTopicId, userId);
+            db.flashcardDao().deleteFlashcardsForTopic(topic.id, userId);
             db.topicDao().deleteTopic(topic);
             AttachmentUtils.deleteUnreferencedAttachments(appContext, filesToCheck, otherFiles);
             AppExecutors.getInstance().mainThread().execute(() -> {
@@ -427,6 +428,7 @@ public class AtlasFragment extends Fragment {
             for (Topic t : all) {
                 db.topicDao().deleteTopic(t);
             }
+            db.flashcardDao().deleteAllForUser(userId);
             AttachmentUtils.deleteUnreferencedAttachments(appContext, filesToCheck, otherUsersFiles);
             appContext.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE)
                     .edit()
