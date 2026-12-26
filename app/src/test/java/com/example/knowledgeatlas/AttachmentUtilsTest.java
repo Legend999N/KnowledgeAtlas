@@ -40,4 +40,12 @@ public class AttachmentUtilsTest {
         File regular = new File("/tmp/notes.pdf");
         assertEquals("notes.pdf", AttachmentUtils.getDisplayName(regular));
     }
+
+    @Test
+    public void getUserInitials_handlesNameEmailAndBlank() {
+        assertEquals("XK", AttachmentUtils.getUserInitials("Xavior Kane", "x@example.com"));
+        assertEquals("N", AttachmentUtils.getUserInitials("Nishchay", "n@example.com"));
+        assertEquals("XE", AttachmentUtils.getUserInitials("", "xavior.e@example.com"));
+        assertEquals("KA", AttachmentUtils.getUserInitials(null, null));
+    }
 }

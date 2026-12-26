@@ -194,6 +194,27 @@ public final class AttachmentUtils {
         return name;
     }
 
+    @NonNull
+    public static String getUserInitials(@Nullable String displayName, @Nullable String email) {
+        String source = (displayName != null && !displayName.trim().isEmpty())
+                ? displayName.trim()
+                : (email != null ? email.trim() : "");
+        if (source.isEmpty()) {
+            return "KA";
+        }
+        String[] parts = source.split("[\\s._@-]+");
+        StringBuilder sb = new StringBuilder(2);
+        for (String p : parts) {
+            if (!p.isEmpty()) {
+                sb.append(Character.toUpperCase(p.charAt(0)));
+                if (sb.length() == 2) {
+                    break;
+                }
+            }
+        }
+        return sb.length() > 0 ? sb.toString() : "KA";
+    }
+
     public static void copyUriToFile(
             @NonNull ContentResolver resolver,
             @NonNull Uri uri,
