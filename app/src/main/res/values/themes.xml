@@ -53,10 +53,21 @@
         <item name="colorOnSecondary">@color/royal_light_on_secondary</item>
     </style>
 
-    <!-- Primary-filled Toolbar Overlay -->
+    <!-- Primary-filled Toolbar Overlay (do not override android:textColorPrimary so popups stay legible) -->
     <style name="ThemeOverlay.KnowledgeAtlas.PrimaryToolbar" parent="">
         <item name="colorControlNormal">?attr/colorOnPrimary</item>
-        <item name="android:textColorPrimary">?attr/colorOnPrimary</item>
+        <item name="actionMenuTextColor">?attr/colorOnPrimary</item>
+        <item name="android:textColorSecondary">?attr/colorOnPrimary</item>
+    </style>
+
+    <!-- Overflow Popup Overlay (explicit light surface + dark text, WCAG AA > 15:1) -->
+    <style name="ThemeOverlay.KnowledgeAtlas.Popup" parent="ThemeOverlay.Material3.Light">
+        <item name="android:colorBackground">@color/neutral_light_surface</item>
+        <item name="colorSurface">@color/neutral_light_surface</item>
+        <item name="colorOnSurface">@color/neutral_light_text_primary</item>
+        <item name="android:textColorPrimary">@color/neutral_light_text_primary</item>
+        <item name="android:textColorSecondary">@color/neutral_light_text_secondary</item>
+        <item name="colorControlNormal">@color/neutral_light_text_primary</item>
     </style>
 
     <!-- Typography Scale -->

@@ -52,4 +52,14 @@
         <item name="colorSecondary">@color/royal_dark_secondary</item>
         <item name="colorOnSecondary">@color/royal_dark_on_secondary</item>
     </style>
+
+    <!-- Overflow Popup Overlay (explicit dark surface + light text, WCAG AA > 13:1) -->
+    <style name="ThemeOverlay.KnowledgeAtlas.Popup" parent="ThemeOverlay.Material3.Dark">
+        <item name="android:colorBackground">@color/neutral_dark_surface</item>
+        <item name="colorSurface">@color/neutral_dark_surface</item>
+        <item name="colorOnSurface">@color/neutral_dark_text_primary</item>
+        <item name="android:textColorPrimary">@color/neutral_dark_text_primary</item>
+        <item name="android:textColorSecondary">@color/neutral_dark_text_secondary</item>
+        <item name="colorControlNormal">@color/neutral_dark_text_primary</item>
+    </style>
 </resources>

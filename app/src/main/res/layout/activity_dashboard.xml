@@ -12,7 +12,8 @@
         android:background="?attr/colorPrimary"
         android:theme="@style/ThemeOverlay.KnowledgeAtlas.PrimaryToolbar"
         app:layout_constraintTop_toTopOf="parent"
-        app:navigationIconTint="?attr/colorOnPrimary">
+        app:navigationIconTint="?attr/colorOnPrimary"
+        app:popupTheme="@style/ThemeOverlay.KnowledgeAtlas.Popup">
 
         <LinearLayout
             android:layout_width="wrap_content"

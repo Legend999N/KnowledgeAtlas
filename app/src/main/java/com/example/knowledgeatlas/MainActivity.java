@@ -17,6 +17,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
@@ -31,6 +32,7 @@ import com.example.knowledgeatlas.utils.AttachmentUtils;
 import com.example.knowledgeatlas.utils.AuthHelper;
 import com.example.knowledgeatlas.utils.ThemeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.navigation.NavigationView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -63,6 +65,13 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
         ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(this, drawerLayout, toolbar,
                 R.string.navigation_drawer_open, R.string.navigation_drawer_close);
+        int onPrimaryColor = MaterialColors.getColor(toolbar, com.google.android.material.R.attr.colorOnPrimary);
+        toggle.getDrawerArrowDrawable().setColor(onPrimaryColor);
+        if (toolbar.getOverflowIcon() != null) {
+            android.graphics.drawable.Drawable overflow = DrawableCompat.wrap(toolbar.getOverflowIcon().mutate());
+            DrawableCompat.setTint(overflow, onPrimaryColor);
+            toolbar.setOverflowIcon(overflow);
+        }
         drawerLayout.addDrawerListener(toggle);
         toggle.syncState();
 
