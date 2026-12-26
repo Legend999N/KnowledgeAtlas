@@ -40,7 +40,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class TopicDetailActivity extends AppCompatActivity {
+public class TopicDetailActivity extends AppCompatActivity implements NotesFragment.OnNotesChangedListener {
 
     public static final String EXTRA_TOPIC_ID = "TOPIC_ID";
 
@@ -391,6 +391,20 @@ public class TopicDetailActivity extends AppCompatActivity {
                     finish();
                 }
             });
+        });
+    }
+
+    @Override
+    public void onNotesChanged(@NonNull String updatedNotes) {
+        if (currentTopic == null) return;
+        currentTopic.notes = updatedNotes;
+        Topic topicToSave = currentTopic;
+        String userId = FirebaseAuth.getInstance().getUid();
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            AppDatabase.getInstance(getApplicationContext()).topicDao().updateTopic(topicToSave);
+            if (userId != null) {
+                StudyTracker.recordStudyActivity(getApplicationContext(), userId);
+            }
         });
     }
 

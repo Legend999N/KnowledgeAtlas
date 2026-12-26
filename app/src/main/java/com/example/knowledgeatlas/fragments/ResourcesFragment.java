@@ -1,5 +1,7 @@
 package com.example.knowledgeatlas.fragments;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -21,6 +23,7 @@ import androidx.fragment.app.Fragment;
 
 import com.example.knowledgeatlas.R;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
+import com.example.knowledgeatlas.utils.NotesMarkdownUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 
@@ -48,20 +51,62 @@ public class ResourcesFragment extends Fragment {
 
         String content = getArguments() != null ? getArguments().getString("CONTENT") : "";
         String locals = getArguments() != null ? getArguments().getString("LOCALS") : "";
+        Context context = getContext();
+        int spaceSm = getResources().getDimensionPixelSize(R.dimen.space_sm);
+        int spaceLg = getResources().getDimensionPixelSize(R.dimen.space_lg);
 
-        if (content != null && !content.trim().isEmpty()) {
-            textView.setText("Web Resources:\n" + content);
-            android.text.util.Linkify.addLinks(textView, android.text.util.Linkify.WEB_URLS);
+        NotesMarkdownUtils.ParsedResources parsed = NotesMarkdownUtils.parseResources(content);
+        if (context != null && (!parsed.links.isEmpty() || !parsed.extraLines.isEmpty())) {
+            textView.setVisibility(View.GONE);
+
+            if (!parsed.links.isEmpty()) {
+                TextView webHeader = new TextView(context);
+                webHeader.setText("Web Resources");
+                webHeader.setTextAppearance(R.style.TextAppearance_KnowledgeAtlas_SectionLabel);
+                LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                hp.bottomMargin = spaceSm;
+                containerLayout.addView(webHeader, hp);
+
+                for (NotesMarkdownUtils.ResourceLink link : parsed.links) {
+                    View card = inflater.inflate(R.layout.item_resource_link_card, containerLayout, false);
+                    TextView domainView = card.findViewById(R.id.text_link_domain);
+                    TextView titleView = card.findViewById(R.id.text_link_title);
+                    TextView urlView = card.findViewById(R.id.text_link_url);
+                    domainView.setText(link.domain);
+                    titleView.setText(link.title);
+                    urlView.setText(link.url);
+
+                    View.OnClickListener openListener = v -> openWebUrl(link.url);
+                    card.setOnClickListener(openListener);
+                    card.findViewById(R.id.button_link_open).setOnClickListener(openListener);
+                    card.findViewById(R.id.button_link_copy).setOnClickListener(v -> copyUrl(link.url));
+                    containerLayout.addView(card);
+                }
+            }
+
+            if (!parsed.extraLines.isEmpty()) {
+                TextView notesView = new TextView(context);
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < parsed.extraLines.size(); i++) {
+                    if (i > 0) sb.append('\n');
+                    sb.append(parsed.extraLines.get(i));
+                }
+                notesView.setText(sb.toString());
+                notesView.setTextAppearance(R.style.TextAppearance_KnowledgeAtlas_BodyLongForm);
+                notesView.setTextIsSelectable(true);
+                LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (!parsed.links.isEmpty()) np.topMargin = spaceSm;
+                containerLayout.addView(notesView, np);
+            }
         } else {
             textView.setText("No web resources added yet.");
             textView.setTextColor(textView.getHintTextColors());
         }
 
         List<String> paths = AttachmentUtils.decodeLocalFiles(locals);
-        Context context = getContext();
         if (context != null && !paths.isEmpty()) {
-            int spaceSm = getResources().getDimensionPixelSize(R.dimen.space_sm);
-            int spaceLg = getResources().getDimensionPixelSize(R.dimen.space_lg);
             int minHeight = getResources().getDimensionPixelSize(R.dimen.min_touch_target);
             int strokeWidth = getResources().getDimensionPixelSize(R.dimen.stroke_subtle);
             int primaryColor = MaterialColors.getColor(view, androidx.appcompat.R.attr.colorPrimary);
@@ -114,6 +159,27 @@ public class ResourcesFragment extends Fragment {
         }
 
         return view;
+    }
+
+    private void openWebUrl(@NonNull String url) {
+        Context context = getContext();
+        if (context == null) return;
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(context, "Could not open link offline or without a browser.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void copyUrl(@NonNull String url) {
+        Context context = getContext();
+        if (context == null) return;
+        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(ClipData.newPlainText("Resource URL", url));
+            Toast.makeText(context, "Link copied", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private int getAttachmentIcon(String fileName) {
