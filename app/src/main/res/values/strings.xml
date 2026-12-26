@@ -2,4 +2,12 @@
     <string name="app_name">Knowledge Atlas</string>
     <string name="navigation_drawer_open">Open navigation drawer</string>
     <string name="navigation_drawer_close">Close navigation drawer</string>
+    <string name="cd_profile_photo">Profile photo</string>
+    <string name="cd_category_icon">Topic branch icon</string>
+    <string name="menu_switch_dark">Switch to dark mode</string>
+    <string name="menu_switch_light">Switch to light mode</string>
+    <string name="action_delete_map">Delete Map</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_ok">OK</string>
 </resources>

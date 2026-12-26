@@ -174,7 +174,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             boolean isDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                     == Configuration.UI_MODE_NIGHT_YES;
             themeItem.setIcon(isDark ? R.drawable.ic_light_mode : R.drawable.ic_theme_mode);
-            themeItem.setTitle(isDark ? "Switch to light mode" : "Switch to dark mode");
+            themeItem.setTitle(isDark ? R.string.menu_switch_light : R.string.menu_switch_dark);
         }
         return super.onPrepareOptionsMenu(menu);
     }

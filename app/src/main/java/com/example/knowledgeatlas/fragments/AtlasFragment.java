@@ -16,7 +16,10 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.view.MenuHost;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 
 import com.example.knowledgeatlas.AddTopicActivity;
 import com.example.knowledgeatlas.R;
@@ -71,7 +74,23 @@ public class AtlasFragment extends Fragment {
 
         setupGestureHint(view);
         loadTopics();
-        setHasOptionsMenu(true);
+
+        MenuHost menuHost = requireActivity();
+        menuHost.addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                menuInflater.inflate(R.menu.menu_atlas, menu);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
+                if (menuItem.getItemId() == R.id.action_delete_map) {
+                    showDeleteMapConfirmation();
+                    return true;
+                }
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
 
         return view;
     }
@@ -205,21 +224,6 @@ public class AtlasFragment extends Fragment {
                 loadTopics();
             });
         });
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.menu_atlas, menu);
-        super.onCreateOptionsMenu(menu, inflater);
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_delete_map) {
-            showDeleteMapConfirmation();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
     }
 
     private void showDeleteMapConfirmation() {

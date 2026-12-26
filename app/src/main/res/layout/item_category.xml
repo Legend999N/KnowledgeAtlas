@@ -20,6 +20,7 @@
             android:id="@+id/image_category_icon"
             android:layout_width="48dp"
             android:layout_height="48dp"
+            android:contentDescription="@string/cd_category_icon"
             android:src="@drawable/ic_atlas"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"

@@ -60,13 +60,13 @@ public class DashboardAdapter extends RecyclerView.Adapter<DashboardAdapter.View
 
         holder.itemView.setOnClickListener(v -> listener.onTopicClick(topic));
         holder.incrementBtn.setOnClickListener(v -> {
-            int pos = holder.getAdapterPosition();
+            int pos = holder.getBindingAdapterPosition();
             if (pos != RecyclerView.NO_POSITION) {
                 listener.onProgressIncrement(topic, pos);
             }
         });
         holder.completeBtn.setOnClickListener(v -> {
-            int pos = holder.getAdapterPosition();
+            int pos = holder.getBindingAdapterPosition();
             if (pos != RecyclerView.NO_POSITION) {
                 listener.onMarkComplete(topic, pos);
             }

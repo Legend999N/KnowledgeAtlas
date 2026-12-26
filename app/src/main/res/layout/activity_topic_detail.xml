@@ -24,6 +24,7 @@
                 <ImageView
                     android:layout_width="32dp"
                     android:layout_height="32dp"
+                    android:contentDescription="@string/app_name"
                     android:src="@drawable/logo" />
 
                 <TextView

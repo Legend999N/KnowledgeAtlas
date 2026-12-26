@@ -26,6 +26,7 @@
                 <ImageView
                     android:layout_width="32dp"
                     android:layout_height="32dp"
+                    android:contentDescription="@string/app_name"
                     android:src="@drawable/logo" />
 
                 <TextView
@@ -68,6 +69,7 @@
                         android:id="@+id/image_settings_profile"
                         android:layout_width="100dp"
                         android:layout_height="100dp"
+                        android:contentDescription="@string/cd_profile_photo"
                         android:padding="2dp"
                         android:src="@drawable/logo"
                         app:shapeAppearanceOverlay="@style/CircleImage"
