@@ -1,76 +1,68 @@
 # Knowledge Atlas
 
-Knowledge Atlas is a sophisticated personal knowledge management application for the Android platform. It is designed to facilitate the visualization, organization, and tracking of complex learning paths through hierarchical data structures and interactive graphical representations. By moving beyond traditional linear list-based tracking, the application provides users with a spatial understanding of their knowledge base.
+Knowledge Atlas is a personal knowledge management and learning app for Android. It replaces flat note lists with an interactive, spatial knowledge map so you can connect ideas, track mastery across subtopics, attach study materials, and review progress from one place.
 
 ---
 
-## Core Functionalities
+## Highlights (v1.2.0)
 
 ### Interactive Knowledge Map
-The primary feature of the application is a custom-engineered, physics-based Knowledge Map. This interactive view allows users to visualize topics as interconnected nodes. 
-- Physics Engine: Employs a repulsion and spring-mass system to automatically distribute nodes, ensuring clarity and preventing visual clutter.
-- Circular Distribution: Top-level subjects (root nodes) are automatically positioned in a balanced circular arrangement around the center of the viewport to prevent overlap.
-- Gesture Support: Includes integrated support for pinch-to-zoom and smooth panning, enabling efficient navigation of extensive data sets.
-- Node Manipulation: Non-root nodes can be dynamically repositioned via touch interaction to adjust the visual flow of the map.
+Opening the app after splash lands directly on the map, powered by a custom GPU-accelerated Canvas view (`KnowledgeMapView`):
+- **First-time example map:** New accounts start with a 3-level onboarding tree that demonstrates completed rings, partial progress, subtopics, and quick actions instead of unrelated placeholder topics.
+- **Smooth, battery-friendly physics:** Uses `deltaTime`-scaled spring/repulsion physics with exponential damping that sleeps automatically when settled. Existing node positions stay put across reloads.
+- **Fluid camera & gestures:** Pinch-to-zoom anchored to the focal point, scale-aware panning, double-tap to focus a node (or fit the full map), a mini **Recenter** button, and a dismissible gesture hint.
+- **Progress rings & quick actions:** Every node displays a progress track/arc and a color-blind-safe checkmark when completed, backed by readable label pills. Long-press any node to open a quick-action sheet (*Open Details*, *Add Child Topic*, *Mark Learned / In Progress*, *Edit*, *Delete*).
 
-### Advanced Topic Management
-The application provides a comprehensive suite of tools for managing learning content.
-- Hierarchical Structures: Supports the creation of topics with recursive parent-child relationships, allowing for infinite depth in subject categorization.
-- Content Richness: Each topic can contain an overview description, detailed study notes, and an array of external web resources.
-- Local Resource Storage: Users can attach PDF documents and images directly from their device. These files are securely copied to the application's internal storage directory for persistent, offline access.
-- Integrated Viewing: A specialized FileProvider implementation allows for the secure launching of attached documents in system-level viewers.
+### Topic Management & Attachments
+- **Hierarchical topics:** Arbitrary parent-child depth with cycle prevention when editing (a topic cannot be parented to itself or any descendant).
+- **Safe deletion:** Deleting a topic reparents its direct children up one level and removes unreferenced attachment files; clearing the map stays empty instead of re-seeding immediately.
+- **Scrollable detail tabs:** *Overview*, *Notes*, and *Resources* sit inside a `NestedScrollView` with selectable long-form text, line spacing tuned for reading, and bottom clearance for the **Mark Learned** action.
+- **Local attachments:** Attach PDFs and images via Storage Access Framework (`OpenDocument`), copied off the main thread into `files/attachments/` with sanitized UUID-prefixed names, removable Material 3 chips when editing, and styled attachment buttons opened securely through a scoped `FileProvider`.
 
-### 3D Analytics Dashboard
-A secondary interaction layer provides a high-fidelity dashboard for progress review.
-- Flipper Interface: Utilizes a ViewPager2 implementation with custom PageTransformers to create a 3D card-flipping effect.
-- Real-time Statistics: Each card presents live data, including completion status and a circular progress indicator synchronized with the topic's mastery level.
+### Learning Loops, Search & Dashboard
+- **Home branch rollups & *Continue Learning*:** Root cards compute true subtree descendant counts and rolled-up average progress. A *Continue Learning* card surfaces the last visited or active incomplete topic, backed by clear empty-state CTAs.
+- **Progress, study rhythm & milestones:** Animated overall mastery bar, a calm per-user study streak tracker (preserving best streak without nagging), and 4 milestone cards (*First Step*, *First Mastery*, *Momentum*, *Branch Complete*).
+- **Smarter search & filters:** Live filtering across titles, descriptions, and notes — both in the collapsed screen and inside the fullscreen Material 3 `SearchView` — paired with filter chips (*All*, *Favorites*, *In Progress*, *Completed*).
+- **Interactive 3D card dashboard:** `ViewPager2` study cards with status chips, animated circular progress indicators, and quick **+10%** / **Complete** buttons.
 
-### Progress Tracking and Analytics
-- Global Mastery Calculation: The system aggregates progress data from all topics to calculate a global "Knowledge Mastered" percentage, providing a quantitative metric of the user's total learning growth.
-- Manual Progress Control: Users can manually calibrate the progress of individual topics using a precision slider (0-100%), with automatic completion flagging at the 100% threshold.
-
-### Dynamic Theme Engine
-Knowledge Atlas features a robust theme management system that allows for global aesthetic changes without affecting data integrity.
-- Multiple Presets: Includes five distinct color palettes (Neon, Ocean, Forest, Sunset, and Royal).
-- System Integration: Full support for Day/Night modes with palettes optimized to reduce ocular strain in low-light environments.
-- Persistence: User theme preferences are stored via SharedPreferences and applied during the application's initialization phase.
+### Authentication, Themes & Polish
+- **Firebase Auth + Credential Manager:** Email/password sign-in and registration (with email verification and password reset) plus native **Sign in with Google** via Android Credential Manager.
+- **5 WCAG-checked themes (Light & Dark):** Neon, Ocean, Forest, Sunset, and Royal palettes with separate light/dark semantic tokens, persisted night-mode selection, dynamic moon/sun toolbar icons, and smooth theme refresh without restarting through the splash screen.
+- **Adaptive launcher icon & layout polish:** Tree-and-compass adaptive icon (`@mipmap/ic_launcher`), optimized `drawable-nodpi/logo.png`, edge-to-edge system bar/cutout/IME insets across activities, and clean navigation drawer + profile stat cards.
 
 ---
 
 ## Technical Architecture
 
-- Language: Java (Android SDK)
-- Database: Room Persistence Library (SQLite abstraction) for local, high-performance data storage.
-- Backend: Firebase Authentication for secure user credential management and data isolation.
-- UI Components: Built with Material Design 3 (M3) standards to ensure a modern and responsive user interface.
-- Threading: Custom AppExecutors implementation managing background disk I/O and UI-thread communication to ensure smooth performance.
+- **Language & SDK:** Java 11, Android SDK (`minSdk = 24`, `targetSdk = 36`, `compileSdk = 36.1`).
+- **Persistence:** Room `2.6.1` (SQLite, DB version `5`) with explicit non-destructive `MIGRATION_4_5` and exported schemas under `app/schemas/`.
+- **Authentication:** Firebase Authentication (BoM `34.15.0`) + AndroidX Credential Manager (`1.5.0`) + Google ID (`1.2.1`).
+- **UI & Architecture:** Material Design 3 (`1.14.0`), `ViewPager2`, `BottomSheetDialog`, `MenuProvider`, shared `dimens.xml` 8dp grid tokens, and thread-safe `AppExecutors` for disk I/O and main-thread updates.
+- **Testing:** JVM unit tests in `app/src/test/` covering `StudyTracker` subtree rollups/cycles/priorities and `AttachmentUtils` filename sanitization/UUID display handling.
 
 ---
 
-## Security and Data Privacy
+## Security & Data Privacy
 
-- User Isolation: All database queries are filtered using a unique User ID (UID) provided by Firebase, ensuring that personal atlases remain private and inaccessible to other users on the same device.
-- Local Storage: Attached documents are stored within the application's private sandbox, protected from external access by other applications.
-- Secret Management: Sensitive configuration files, such as the Firebase configuration, are excluded from version control via .gitignore.
-
----
-
-## Installation and Configuration
-
-1. Clone the repository to your local development environment.
-2. Obtain a google-services.json file from your Firebase console and place it in the app directory of the project.
-3. Open the project in Android Studio and perform a Gradle Synchronization.
-4. Build and deploy the project to an Android device running SDK 24 or higher.
+- **Per-user isolation:** Room queries filter by Firebase UID; profile photos are stored locally per user (`profile_<uid>.jpg`) outside `FileProvider`'s exposed directory.
+- **Scoped file sharing:** `file_paths.xml` exposes only `files/attachments/` (not all of internal storage), and canonical path checks block traversal outside that directory.
+- **Tracked secrets avoided:** `app/google-services.json`, keystores, and `.idea/` are excluded via `.gitignore`; use `app/google-services.json.example` as a template.
 
 ---
 
-## Contribution Guidelines
+## Setup & Local Build
 
-Development follows standard git workflow practices. Please ensure that any proposed modifications are thoroughly tested for regressions in the Knowledge Map's physics engine and database migration paths.
+1. Clone the repository.
+2. Create a Firebase project with **Email/Password** and **Google** sign-in enabled, register Android package `io.github.legend999n.knowledgeatlas` (with your debug/release SHA-1), and download `google-services.json` into `app/google-services.json` (see `app/google-services.json.example` for the expected shape).
+3. Open the project in Android Studio and run **Sync Project with Gradle Files**.
+4. Build and run tests:
+   ```bash
+   ./gradlew testDebugUnitTest assembleDebug
+   ```
+5. Install on an Android device or emulator running API 24+.
 
 ---
 
 ## License
 
 The source code for this project is licensed under the [MIT License](LICENSE). Custom branding and logo assets are excluded.
-
