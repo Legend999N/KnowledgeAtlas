@@ -312,6 +312,13 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Roadmap Spine" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_layout_globe"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="3D Globe" />
                     </com.google.android.material.chip.ChipGroup>
 
                     <com.google.android.material.materialswitch.MaterialSwitch

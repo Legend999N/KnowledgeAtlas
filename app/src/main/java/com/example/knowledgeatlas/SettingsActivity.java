@@ -323,14 +323,24 @@ public class SettingsActivity extends AppCompatActivity {
 
         ChipGroup layoutGroup = findViewById(R.id.chip_group_default_layout);
         int savedMode = atlasPrefs.getInt(layoutKey, KnowledgeMapView.LAYOUT_RADIAL);
-        layoutGroup.check(savedMode == KnowledgeMapView.LAYOUT_VERTICAL_SPINE
-                ? R.id.chip_layout_roadmap
-                : R.id.chip_layout_radial);
+        if (savedMode == KnowledgeMapView.LAYOUT_VERTICAL_SPINE) {
+            layoutGroup.check(R.id.chip_layout_roadmap);
+        } else if (savedMode == KnowledgeMapView.LAYOUT_GLOBE_3D) {
+            layoutGroup.check(R.id.chip_layout_globe);
+        } else {
+            layoutGroup.check(R.id.chip_layout_radial);
+        }
         layoutGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty() || userId == null) return;
-            int nextMode = checkedIds.get(0) == R.id.chip_layout_roadmap
-                    ? KnowledgeMapView.LAYOUT_VERTICAL_SPINE
-                    : KnowledgeMapView.LAYOUT_RADIAL;
+            int id = checkedIds.get(0);
+            int nextMode;
+            if (id == R.id.chip_layout_roadmap) {
+                nextMode = KnowledgeMapView.LAYOUT_VERTICAL_SPINE;
+            } else if (id == R.id.chip_layout_globe) {
+                nextMode = KnowledgeMapView.LAYOUT_GLOBE_3D;
+            } else {
+                nextMode = KnowledgeMapView.LAYOUT_RADIAL;
+            }
             atlasPrefs.edit().putInt(layoutKey, nextMode).apply();
         });
 

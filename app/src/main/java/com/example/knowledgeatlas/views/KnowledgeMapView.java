@@ -23,6 +23,7 @@ import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
 
 import com.example.knowledgeatlas.models.Topic;
+import com.example.knowledgeatlas.utils.MapLayoutMath;
 import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ public class KnowledgeMapView extends View {
 
     public static final int LAYOUT_RADIAL = 0;
     public static final int LAYOUT_VERTICAL_SPINE = 1;
+    public static final int LAYOUT_GLOBE_3D = 2;
 
     private static final float NODE_RADIUS_ROOT = 112f;
     private static final float NODE_RADIUS_CHILD = 66f;
@@ -46,13 +48,7 @@ public class KnowledgeMapView extends View {
     private static final float RING_STROKE = 7f;
     private static final float BADGE_RADIUS = 22f;
 
-    private static final float SPRING_K = 0.032f;
-    private static final float DAMPING = 0.72f;
-    private static final float REPULSION_DIST = 360f;
-    private static final float REPULSION_K = 0.095f;
-    private static final float CENTER_PULL_K = 0.0009f;
     private static final float TARGET_DIST = 440f;
-    private static final float SETTLE_EPSILON = 0.12f;
 
     private static final float SPINE_GAP_X = 330f;
     private static final float SPINE_SUB_STEP_Y = 210f;
@@ -88,11 +84,16 @@ public class KnowledgeMapView extends View {
     private Paint badgeTextPaint;
     private Paint priorityFillPaint;
     private Paint priorityGlyphPaint;
+    private Paint minimapBgPaint;
+    private Paint minimapViewportPaint;
+    private Paint globeRingPaint;
     private final Path checkPath = new Path();
     private final Path elbowPath = new Path();
     private final Path starPath = new Path();
     private final RectF arcBounds = new RectF();
     private final RectF labelBgBounds = new RectF();
+    private final RectF minimapBounds = new RectF();
+    private final RectF minimapVpBounds = new RectF();
 
     private int primaryColor;
     private int onPrimaryColor;
@@ -114,6 +115,17 @@ public class KnowledgeMapView extends View {
     private float offsetY = 0f;
     private float scaleFactor = 1.0f;
 
+    // 3D Globe Explore mode state
+    private float globeYaw = 0f;
+    private float globePitch = 0.22f;
+    private float globeVelYaw = 0f;
+    private float globeVelPitch = 0f;
+    private boolean globeAnimating = false;
+    private long globeAnimStartMs = 0L;
+    private float globeStartYaw, globeStartPitch, globeStartScale;
+    private float globeTargetYaw, globeTargetPitch, globeTargetScale;
+    private final List<Node> sortedDrawNodes = new ArrayList<>();
+
     private ScaleGestureDetector scaleGestureDetector;
     private GestureDetector gestureDetector;
     private final DecelerateInterpolator easeOut = new DecelerateInterpolator();
@@ -132,7 +144,6 @@ public class KnowledgeMapView extends View {
     private float camTargetOffsetX, camTargetOffsetY, camTargetScale;
 
     private boolean hasInitialLayout = false;
-    private boolean needsSettling = false;
     private long lastFrameMs = 0L;
 
     private OnNodeClickListener onNodeClickListener;
@@ -238,6 +249,20 @@ public class KnowledgeMapView extends View {
         priorityGlyphPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         priorityGlyphPaint.setStyle(Paint.Style.FILL);
 
+        minimapBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        minimapBgPaint.setColor(ColorUtils.setAlphaComponent(surfaceColor, 224));
+        minimapBgPaint.setStyle(Paint.Style.FILL);
+
+        minimapViewportPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        minimapViewportPaint.setColor(secondaryColor);
+        minimapViewportPaint.setStyle(Paint.Style.STROKE);
+        minimapViewportPaint.setStrokeWidth(3f);
+
+        globeRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        globeRingPaint.setColor(ColorUtils.setAlphaComponent(outlineColor, 72));
+        globeRingPaint.setStyle(Paint.Style.STROKE);
+        globeRingPaint.setStrokeWidth(2f);
+
         scaleGestureDetector = new ScaleGestureDetector(getContext(), new ScaleListener());
         gestureDetector = new GestureDetector(getContext(), new MapGestureListener());
         gestureDetector.setIsLongpressEnabled(true);
@@ -316,10 +341,15 @@ public class KnowledgeMapView extends View {
         }
         node.depth = depth;
         int total = 0;
+        int leaves = 0;
         for (Node child : node.children) {
             total += 1 + computeCountRecursive(child, active, depth + 1);
+            if (!collapsedIds.contains(node.topic.id)) {
+                leaves += Math.max(1, child.subtreeWeight);
+            }
         }
         node.totalDescendants = total;
+        node.subtreeWeight = (collapsedIds.contains(node.topic.id) || leaves == 0) ? 1 : leaves;
         active.remove(node.topic.id);
         return total;
     }
@@ -427,6 +457,12 @@ public class KnowledgeMapView extends View {
         offsetX = 0f;
         offsetY = 0f;
         scaleFactor = 1.0f;
+        globeYaw = 0f;
+        globePitch = 0.22f;
+        globeVelYaw = 0f;
+        globeVelPitch = 0f;
+        globeAnimating = false;
+        sortedDrawNodes.clear();
         pendingCamera = null;
         invalidate();
     }
@@ -478,10 +514,12 @@ public class KnowledgeMapView extends View {
 
     public void expandAll() {
         collapsedIds.clear();
+        computeSubtreeCounts();
         rebuildVisibleNodes();
         if (onCollapseChangeListener != null) {
             onCollapseChangeListener.onCollapseChanged(getCollapsedTopicIds());
         }
+        hasInitialLayout = false;
         applyLayout(true);
         wakeSimulation();
     }
@@ -501,10 +539,12 @@ public class KnowledgeMapView extends View {
                 }
             }
         }
+        computeSubtreeCounts();
         rebuildVisibleNodes();
         if (onCollapseChangeListener != null) {
             onCollapseChangeListener.onCollapseChanged(getCollapsedTopicIds());
         }
+        hasInitialLayout = false;
         applyLayout(true);
         wakeSimulation();
     }
@@ -517,17 +557,23 @@ public class KnowledgeMapView extends View {
             collapsedIds.add(node.topic.id);
         }
         performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+        computeSubtreeCounts();
         rebuildVisibleNodes();
         if (onCollapseChangeListener != null) {
             onCollapseChangeListener.onCollapseChanged(getCollapsedTopicIds());
         }
         if (layoutMode == LAYOUT_VERTICAL_SPINE) {
             layoutVerticalSpine();
-            needsSettling = false;
+            invalidate();
+        } else if (layoutMode == LAYOUT_GLOBE_3D) {
+            layoutGlobe3D();
             invalidate();
         } else {
-            layoutMissingRadialNodes();
-            wakeSimulation();
+            hasInitialLayout = false;
+            layoutAllRadial(getWidth() / 2f, getHeight() / 2f);
+            fitToViewportImmediate();
+            hasInitialLayout = true;
+            invalidate();
         }
     }
 
@@ -535,9 +581,20 @@ public class KnowledgeMapView extends View {
         if (visibleNodes.isEmpty() || getWidth() == 0 || getHeight() == 0) {
             return;
         }
-        if (layoutMode == LAYOUT_VERTICAL_SPINE) {
+        if (layoutMode == LAYOUT_GLOBE_3D) {
+            layoutGlobe3D();
+            if (!hasInitialLayout) {
+                scaleFactor = 1.0f;
+                globeYaw = 0f;
+                globePitch = 0.22f;
+                globeVelYaw = 0f;
+                globeVelPitch = 0f;
+                hasInitialLayout = true;
+            } else if (animateFit) {
+                recenterView();
+            }
+        } else if (layoutMode == LAYOUT_VERTICAL_SPINE) {
             layoutVerticalSpine();
-            needsSettling = false;
             if (!hasInitialLayout) {
                 applyPendingOrFit();
                 hasInitialLayout = true;
@@ -590,30 +647,123 @@ public class KnowledgeMapView extends View {
 
     private void layoutAllRadial(float cx, float cy) {
         int rootCount = rootNodes.size();
-        float scale = radialDensityScale();
-        float baseDist = TARGET_DIST * scale;
+        if (rootCount == 0) {
+            return;
+        }
+        // Count visible nodes per depth level so each concentric ring expands cleanly for zero overlap
+        Map<Integer, Integer> depthCounts = new HashMap<>();
+        for (Node n : visibleNodes) {
+            depthCounts.put(n.depth, depthCounts.getOrDefault(n.depth, 0) + 1);
+        }
+        float[] ringRadii = new float[12];
+        float prevRadius = 0f;
+        for (int d = 1; d < ringRadii.length; d++) {
+            int countAtDepth = depthCounts.getOrDefault(d, 0);
+            float baseGap = (d == 1) ? 430f : 310f;
+            float arcStep = (d == 1) ? 310f : 235f;
+            float r = MapLayoutMath.computeRingRadius(countAtDepth, prevRadius + baseGap, arcStep);
+            ringRadii[d] = r;
+            prevRadius = r;
+        }
+
         if (rootCount == 1) {
             Node root = rootNodes.get(0);
             root.x = cx;
             root.y = cy;
+            root.vx = 0f;
+            root.vy = 0f;
             root.hasPosition = true;
-            layoutChildrenRadial(root, cx, cy, baseDist);
-        } else if (rootCount > 1) {
-            float radius = Math.max(480f, Math.min(getWidth(), getHeight()) * 0.42f) * Math.max(1f, scale * 0.85f);
+            layoutRadialSector(root, cx, cy, 0.0, Math.PI * 2.0, ringRadii);
+        } else {
+            float rootRing = MapLayoutMath.computeRingRadius(rootCount, 600f, 900f);
             for (int i = 0; i < rootCount; i++) {
                 Node root = rootNodes.get(i);
-                double angle = 2 * Math.PI * i / rootCount;
-                root.x = cx + (float) Math.cos(angle) * radius;
-                root.y = cy + (float) Math.sin(angle) * radius;
+                double angle = 2.0 * Math.PI * i / rootCount;
+                root.x = cx + (float) Math.cos(angle) * rootRing;
+                root.y = cy + (float) Math.sin(angle) * rootRing;
+                root.vx = 0f;
+                root.vy = 0f;
                 root.hasPosition = true;
-                layoutChildrenRadial(root, root.x, root.y, baseDist * 0.72f);
+                layoutRadialSector(root, root.x, root.y, angle - Math.PI / rootCount, angle + Math.PI / rootCount, ringRadii);
             }
         }
     }
 
-    private float radialDensityScale() {
-        int n = Math.max(1, visibleNodes.size());
-        return Math.max(1f, Math.min(2.3f, (float) Math.sqrt(n / 8.0)));
+    private void layoutRadialSector(
+            @NonNull Node parent,
+            float cx,
+            float cy,
+            double startAngle,
+            double endAngle,
+            @NonNull float[] ringRadii
+    ) {
+        if (collapsedIds.contains(parent.topic.id) || parent.children.isEmpty()) {
+            return;
+        }
+        int totalWeight = 0;
+        for (Node child : parent.children) {
+            totalWeight += Math.max(1, child.subtreeWeight);
+        }
+        int depth = Math.min(parent.depth + 1, ringRadii.length - 1);
+        float radius = ringRadii[depth];
+        double span = endAngle - startAngle;
+        double cursor = startAngle;
+
+        for (Node child : parent.children) {
+            double weightShare = (Math.max(1, child.subtreeWeight) / (double) Math.max(1, totalWeight)) * span;
+            double midAngle = cursor + weightShare * 0.5;
+            child.x = cx + (float) Math.cos(midAngle) * radius;
+            child.y = cy + (float) Math.sin(midAngle) * radius;
+            child.vx = 0f;
+            child.vy = 0f;
+            child.hasPosition = true;
+            layoutRadialSector(child, cx, cy, cursor, cursor + weightShare, ringRadii);
+            cursor += weightShare;
+        }
+    }
+
+    private void layoutGlobe3D() {
+        for (Node root : rootNodes) {
+            root.gx = 0f;
+            root.gy = 0f;
+            root.gz = (rootNodes.size() == 1) ? 0f : 0.3f;
+            root.globeShell = (rootNodes.size() == 1) ? 0f : 0.35f;
+            root.hasPosition = true;
+
+            if (collapsedIds.contains(root.topic.id) || root.children.isEmpty()) {
+                continue;
+            }
+            int branchCount = root.children.size();
+            for (int i = 0; i < branchCount; i++) {
+                Node branch = root.children.get(i);
+                float[] dir = MapLayoutMath.fibonacciSpherePoint(i, branchCount);
+                branch.gx = dir[0];
+                branch.gy = dir[1];
+                branch.gz = dir[2];
+                branch.globeShell = 1.0f;
+                branch.hasPosition = true;
+                layoutGlobeChildren(branch, dir, 1);
+            }
+        }
+    }
+
+    private void layoutGlobeChildren(@NonNull Node parent, @NonNull float[] parentDir, int depth) {
+        if (collapsedIds.contains(parent.topic.id) || parent.children.isEmpty()) {
+            return;
+        }
+        int count = parent.children.size();
+        float angularSpread = Math.min(0.55f, 0.24f + count * 0.032f);
+        float shell = 1.0f + depth * 0.22f;
+        for (int i = 0; i < count; i++) {
+            Node child = parent.children.get(i);
+            float[] dir = MapLayoutMath.sphericalChildPoint(parentDir, i, count, angularSpread);
+            child.gx = dir[0];
+            child.gy = dir[1];
+            child.gz = dir[2];
+            child.globeShell = shell;
+            child.hasPosition = true;
+            layoutGlobeChildren(child, dir, depth + 1);
+        }
     }
 
     private void positionRootsRadial(float cx, float cy) {
@@ -636,21 +786,6 @@ public class KnowledgeMapView extends View {
                 root.vy = 0f;
                 root.hasPosition = true;
             }
-        }
-    }
-
-    private void layoutChildrenRadial(Node parent, float px, float py, float dist) {
-        if (collapsedIds.contains(parent.topic.id)) {
-            return;
-        }
-        int count = parent.children.size();
-        for (int i = 0; i < count; i++) {
-            Node child = parent.children.get(i);
-            double angle = 2 * Math.PI * i / count;
-            child.x = px + (float) Math.cos(angle) * dist;
-            child.y = py + (float) Math.sin(angle) * dist;
-            child.hasPosition = true;
-            layoutChildrenRadial(child, child.x, child.y, dist * 0.62f);
         }
     }
 
@@ -719,8 +854,37 @@ public class KnowledgeMapView extends View {
     }
 
     public void recenterView() {
+        if (layoutMode == LAYOUT_GLOBE_3D) {
+            animateGlobeTo(0f, 0.22f, 1.0f);
+            return;
+        }
         CameraTarget target = computeFitCamera();
         animateCamera(target.offsetX, target.offsetY, target.scale);
+    }
+
+    private void animateGlobeTo(float targetYaw, float targetPitch, float targetScale) {
+        globeVelYaw = 0f;
+        globeVelPitch = 0f;
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            globeYaw = targetYaw;
+            globePitch = targetPitch;
+            scaleFactor = targetScale;
+            globeAnimating = false;
+            invalidate();
+            return;
+        }
+        globeStartYaw = globeYaw;
+        globeStartPitch = globePitch;
+        globeStartScale = scaleFactor;
+        float deltaYaw = targetYaw - globeYaw;
+        while (deltaYaw > Math.PI) deltaYaw -= (float) (2.0 * Math.PI);
+        while (deltaYaw < -Math.PI) deltaYaw += (float) (2.0 * Math.PI);
+        globeTargetYaw = globeYaw + deltaYaw;
+        globeTargetPitch = targetPitch;
+        globeTargetScale = targetScale;
+        globeAnimStartMs = SystemClock.uptimeMillis();
+        globeAnimating = true;
+        postInvalidateOnAnimation();
     }
 
     private void fitToViewportImmediate() {
@@ -831,9 +995,6 @@ public class KnowledgeMapView extends View {
     }
 
     private void wakeSimulation() {
-        if (layoutMode == LAYOUT_RADIAL) {
-            needsSettling = true;
-        }
         lastFrameMs = SystemClock.uptimeMillis();
         postInvalidateOnAnimation();
     }
@@ -849,6 +1010,47 @@ public class KnowledgeMapView extends View {
 
         boolean keepAnimating = false;
 
+        float rippleT = -1f;
+        if (rippleNode != null) {
+            rippleT = (now - rippleStartMs) / (float) RIPPLE_ANIM_MS;
+            if (rippleT >= 1f) {
+                rippleNode = null;
+                rippleT = -1f;
+            } else {
+                keepAnimating = true;
+            }
+        }
+
+        if (layoutMode == LAYOUT_GLOBE_3D) {
+            if (globeAnimating) {
+                float rawT = (now - globeAnimStartMs) / (float) CAMERA_ANIM_MS;
+                if (rawT >= 1f) {
+                    globeYaw = globeTargetYaw;
+                    globePitch = globeTargetPitch;
+                    scaleFactor = globeTargetScale;
+                    globeAnimating = false;
+                } else {
+                    float eased = easeOut.getInterpolation(Math.max(0f, rawT));
+                    globeYaw = globeStartYaw + (globeTargetYaw - globeStartYaw) * eased;
+                    globePitch = globeStartPitch + (globeTargetPitch - globeStartPitch) * eased;
+                    scaleFactor = globeStartScale + (globeTargetScale - globeStartScale) * eased;
+                    keepAnimating = true;
+                }
+            } else if (!isMapDragging && (Math.abs(globeVelYaw) > 0.0004f || Math.abs(globeVelPitch) > 0.0004f)) {
+                globeYaw += globeVelYaw * (dt * 60f);
+                globePitch = Math.max(-1.25f, Math.min(1.25f, globePitch + globeVelPitch * (dt * 60f)));
+                float damp = (float) Math.pow(0.88, dt * 60f);
+                globeVelYaw *= damp;
+                globeVelPitch *= damp;
+                keepAnimating = true;
+            }
+            drawGlobe3D(canvas, rippleT);
+            if (keepAnimating) {
+                postInvalidateOnAnimation();
+            }
+            return;
+        }
+
         if (cameraAnimating) {
             float rawT = (now - cameraAnimStartMs) / (float) CAMERA_ANIM_MS;
             if (rawT >= 1f) {
@@ -861,25 +1063,6 @@ public class KnowledgeMapView extends View {
                 offsetX = camStartOffsetX + (camTargetOffsetX - camStartOffsetX) * eased;
                 offsetY = camStartOffsetY + (camTargetOffsetY - camStartOffsetY) * eased;
                 scaleFactor = camStartScale + (camTargetScale - camStartScale) * eased;
-                keepAnimating = true;
-            }
-        }
-
-        if (layoutMode == LAYOUT_RADIAL && (needsSettling || draggedNode != null)) {
-            boolean moving = updatePhysics(dt * 60f);
-            needsSettling = moving;
-            if (moving || draggedNode != null) {
-                keepAnimating = true;
-            }
-        }
-
-        float rippleT = -1f;
-        if (rippleNode != null) {
-            rippleT = (now - rippleStartMs) / (float) RIPPLE_ANIM_MS;
-            if (rippleT >= 1f) {
-                rippleNode = null;
-                rippleT = -1f;
-            } else {
                 keepAnimating = true;
             }
         }
@@ -930,17 +1113,161 @@ public class KnowledgeMapView extends View {
 
         canvas.restore();
 
+        drawMinimap(canvas);
+
         if (keepAnimating) {
             postInvalidateOnAnimation();
         }
     }
 
+    private void drawGlobe3D(@NonNull Canvas canvas, float rippleT) {
+        if (visibleNodes.isEmpty() || getWidth() == 0 || getHeight() == 0) {
+            return;
+        }
+        float cx = getWidth() / 2f;
+        float cy = getHeight() / 2f;
+        float baseSphereR = Math.min(getWidth(), getHeight()) * 0.36f * Math.max(0.45f, Math.min(2.4f, scaleFactor));
+        float cameraDist = baseSphereR * 3.1f;
+
+        // Subtle wireframe rings so the sphere reads clearly as a 3D construct
+        canvas.drawCircle(cx, cy, baseSphereR, globeRingPaint);
+        canvas.drawOval(cx - baseSphereR, cy - baseSphereR * 0.34f, cx + baseSphereR, cy + baseSphereR * 0.34f, globeRingPaint);
+        canvas.drawOval(cx - baseSphereR * 0.38f, cy - baseSphereR, cx + baseSphereR * 0.38f, cy + baseSphereR, globeRingPaint);
+
+        // Project all visible nodes
+        for (int i = 0; i < visibleNodes.size(); i++) {
+            Node node = visibleNodes.get(i);
+            float shellR = baseSphereR * node.globeShell;
+            if (shellR <= 0.1f) {
+                node.screenX = cx;
+                node.screenY = cy;
+                node.screenZ = 0f;
+                node.screenScale = 1.0f;
+            } else {
+                float[] p = MapLayoutMath.projectGlobePoint(
+                        node.gx, node.gy, node.gz,
+                        globeYaw, globePitch, shellR, cameraDist
+                );
+                node.screenX = cx + p[0];
+                node.screenY = cy + p[1];
+                node.screenZ = p[2];
+                node.screenScale = p[3];
+            }
+        }
+
+        // Depth-faded edges behind nodes
+        for (int i = 0; i < visibleNodes.size(); i++) {
+            Node node = visibleNodes.get(i);
+            if (node.parent != null) {
+                float avgZ = (node.screenZ + node.parent.screenZ) * 0.5f;
+                int edgeAlpha = Math.max(22, Math.min(180, Math.round(90 + avgZ * 85)));
+                linePaint.setAlpha(edgeAlpha);
+                canvas.drawLine(node.parent.screenX, node.parent.screenY, node.screenX, node.screenY, linePaint);
+            }
+        }
+        linePaint.setAlpha(155);
+
+        // Back-to-front Z-sorted rendering
+        sortedDrawNodes.clear();
+        sortedDrawNodes.addAll(visibleNodes);
+        sortedDrawNodes.sort((a, b) -> Float.compare(a.screenZ, b.screenZ));
+
+        for (int i = 0; i < sortedDrawNodes.size(); i++) {
+            Node node = sortedDrawNodes.get(i);
+            float depthNorm = (node.screenZ + 1f) * 0.5f; // 0 = far back, 1 = front
+            float drawScale = Math.max(0.42f, Math.min(1.15f, (0.50f + depthNorm * 0.55f) * node.screenScale));
+            int alpha = Math.max(58, Math.min(255, Math.round(68 + depthNorm * 187)));
+            boolean showLabel = node.screenZ >= -0.08f || node.parent == null;
+
+            canvas.save();
+            canvas.translate(node.screenX, node.screenY);
+            canvas.scale(drawScale, drawScale);
+            canvas.translate(-node.x, -node.y);
+            drawNodeWithStyle(canvas, node, rippleT, alpha, showLabel);
+            canvas.restore();
+        }
+    }
+
+    private void drawMinimap(@NonNull Canvas canvas) {
+        if (visibleNodes.size() <= 4 || getWidth() < 300 || getHeight() < 300) {
+            return;
+        }
+        float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
+        float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+        for (Node n : visibleNodes) {
+            float pad = getBaseRadius(n) + 40f;
+            minX = Math.min(minX, n.x - pad);
+            maxX = Math.max(maxX, n.x + pad);
+            minY = Math.min(minY, n.y - pad);
+            maxY = Math.max(maxY, n.y + pad);
+        }
+        float contentW = Math.max(1f, maxX - minX);
+        float contentH = Math.max(1f, maxY - minY);
+        // Only display minimap when the user has zoomed/panned beyond the viewport
+        float visibleWorldW = getWidth() / scaleFactor;
+        float visibleWorldH = getHeight() / scaleFactor;
+        if (visibleWorldW >= contentW * 0.96f && visibleWorldH >= contentH * 0.96f) {
+            return;
+        }
+
+        float density = getResources().getDisplayMetrics().density;
+        float mapW = 104f * density;
+        float mapH = 74f * density;
+        float margin = 16f * density;
+        float left = margin;
+        float bottom = getHeight() - margin;
+        float top = bottom - mapH;
+        minimapBounds.set(left, top, left + mapW, bottom);
+
+        canvas.drawRoundRect(minimapBounds, 12f * density, 12f * density, minimapBgPaint);
+        canvas.drawRoundRect(minimapBounds, 12f * density, 12f * density, labelBorderPaint);
+
+        float padIn = 6f * density;
+        float innerW = mapW - padIn * 2f;
+        float innerH = mapH - padIn * 2f;
+        float s = Math.min(innerW / contentW, innerH / contentH);
+        float originX = left + padIn + (innerW - contentW * s) * 0.5f;
+        float originY = top + padIn + (innerH - contentH * s) * 0.5f;
+
+        for (Node n : visibleNodes) {
+            float mx = originX + (n.x - minX) * s;
+            float my = originY + (n.y - minY) * s;
+            float r = (n.parent == null ? 3.5f : 2f) * density;
+            nodePaint.setColor(n.parent == null ? secondaryColor : primaryColor);
+            canvas.drawCircle(mx, my, r, nodePaint);
+        }
+        nodePaint.setColor(primaryColor);
+
+        float vpLeftWorld = (-offsetX) / scaleFactor;
+        float vpTopWorld = (-offsetY) / scaleFactor;
+        float vpRightWorld = (getWidth() - offsetX) / scaleFactor;
+        float vpBottomWorld = (getHeight() - offsetY) / scaleFactor;
+        minimapVpBounds.set(
+                Math.max(left + 2f, originX + (vpLeftWorld - minX) * s),
+                Math.max(top + 2f, originY + (vpTopWorld - minY) * s),
+                Math.min(left + mapW - 2f, originX + (vpRightWorld - minX) * s),
+                Math.min(bottom - 2f, originY + (vpBottomWorld - minY) * s)
+        );
+        canvas.drawRoundRect(minimapVpBounds, 4f, 4f, minimapViewportPaint);
+    }
+
     private void drawNode(@NonNull Canvas canvas, @NonNull Node node, float rippleT) {
+        drawNodeWithStyle(canvas, node, rippleT, 255, true);
+    }
+
+    private void drawNodeWithStyle(@NonNull Canvas canvas, @NonNull Node node, float rippleT, int alpha, boolean showLabel) {
         float baseRadius = getBaseRadius(node);
         float radius = (node == pressedNode) ? baseRadius * 0.94f : baseRadius;
         float ringRadius = radius + RING_OFFSET;
         int progress = Math.max(0, Math.min(100, node.topic.progress));
         boolean completed = node.topic.isCompleted || progress >= 100;
+
+        nodePaint.setAlpha(alpha);
+        haloPaint.setAlpha(Math.round(alpha * (34f / 255f)));
+        ringTrackPaint.setAlpha(Math.round(alpha * (110f / 255f)));
+        ringProgressPaint.setAlpha(alpha);
+        checkPaint.setAlpha(alpha);
+        innerPercentPaint.setAlpha(alpha);
 
         // Soft GPU halo
         canvas.drawCircle(node.x, node.y, ringRadius + 8f, haloPaint);
@@ -981,12 +1308,12 @@ public class KnowledgeMapView extends View {
         }
 
         // Top-left priority badge (shape + color, color-blind safe)
-        if (showPriorityBadges) {
+        if (showPriorityBadges && alpha >= 140) {
             drawPriorityBadge(canvas, node, ringRadius);
         }
 
         // Top-right collapse/expand badge for branches
-        if (!node.children.isEmpty()) {
+        if (!node.children.isEmpty() && alpha >= 130) {
             boolean isCollapsed = collapsedIds.contains(node.topic.id);
             float bx = node.x + ringRadius * 0.72f;
             float by = node.y - ringRadius * 0.72f;
@@ -1001,8 +1328,11 @@ public class KnowledgeMapView extends View {
             canvas.drawText(badgeLabel, bx, by - offset, badgeTextPaint);
         }
 
-        // Crisp 1- or 2-line wrapped label pill below node
-        if (!node.labelLine1.isEmpty()) {
+        // Crisp 1- or 2-line wrapped label pill below node (hidden on far back hemisphere in 3D Globe)
+        if (showLabel && !node.labelLine1.isEmpty()) {
+            labelBgPaint.setAlpha(Math.round(alpha * (236f / 255f)));
+            labelBorderPaint.setAlpha(Math.round(alpha * (125f / 255f)));
+            labelTextPaint.setAlpha(alpha);
             float lineStep = labelTextPaint.descent() - labelTextPaint.ascent() + 3f;
             float labelY1 = node.y + ringRadius + 38f;
             float padH = 14f;
@@ -1023,6 +1353,15 @@ public class KnowledgeMapView extends View {
                 canvas.drawText(node.labelLine2, node.x, labelY1 + lineStep, labelTextPaint);
             }
         }
+        nodePaint.setAlpha(255);
+        haloPaint.setAlpha(34);
+        ringTrackPaint.setAlpha(110);
+        ringProgressPaint.setAlpha(255);
+        checkPaint.setAlpha(255);
+        innerPercentPaint.setAlpha(255);
+        labelBgPaint.setAlpha(236);
+        labelBorderPaint.setAlpha(125);
+        labelTextPaint.setAlpha(255);
     }
 
     private void drawPriorityBadge(@NonNull Canvas canvas, @NonNull Node node, float ringRadius) {
@@ -1073,81 +1412,6 @@ public class KnowledgeMapView extends View {
         }
     }
 
-    private boolean updatePhysics(float step) {
-        if (visibleNodes.isEmpty() || getWidth() == 0 || getHeight() == 0) {
-            return false;
-        }
-        float cx = getWidth() / 2f;
-        float cy = getHeight() / 2f;
-        int n = visibleNodes.size();
-
-        float densityScale = radialDensityScale();
-        float repulseDist = REPULSION_DIST * Math.max(1f, densityScale * 0.9f);
-        float targetBase = TARGET_DIST * densityScale;
-        float centerPull = CENTER_PULL_K / Math.max(1f, densityScale);
-
-        for (int i = 0; i < n; i++) {
-            Node nodeA = visibleNodes.get(i);
-            if (nodeA.parent == null) {
-                continue;
-            }
-
-            nodeA.vx += (cx - nodeA.x) * centerPull * step;
-            nodeA.vy += (cy - nodeA.y) * centerPull * step;
-
-            for (int j = 0; j < n; j++) {
-                if (i == j) continue;
-                Node nodeB = visibleNodes.get(j);
-                float dx = nodeA.x - nodeB.x;
-                float dy = nodeA.y - nodeB.y;
-                float distSq = dx * dx + dy * dy;
-                if (distSq < repulseDist * repulseDist) {
-                    float dist = (float) Math.sqrt(distSq);
-                    float force = (repulseDist - dist) * REPULSION_K * step;
-                    if (dist < 0.001f) {
-                        float angle = (float) ((i + j + 1) * 1.6180339);
-                        nodeA.vx += (float) Math.cos(angle) * force;
-                        nodeA.vy += (float) Math.sin(angle) * force;
-                    } else {
-                        nodeA.vx += (dx / dist) * force;
-                        nodeA.vy += (dy / dist) * force;
-                    }
-                }
-            }
-
-            float dx = nodeA.parent.x - nodeA.x;
-            float dy = nodeA.parent.y - nodeA.y;
-            float dist = (float) Math.sqrt(dx * dx + dy * dy);
-            if (dist > 0.001f) {
-                float target = nodeA.parent.parent == null ? targetBase : targetBase * 0.68f;
-                float force = (dist - target) * SPRING_K * step;
-                nodeA.vx += (dx / dist) * force;
-                nodeA.vy += (dy / dist) * force;
-            }
-        }
-
-        positionRootsRadial(cx, cy);
-
-        float damp = (float) Math.pow(DAMPING, step);
-        float maxSpeed = 0f;
-        for (int i = 0; i < n; i++) {
-            Node node = visibleNodes.get(i);
-            if (node.parent == null || node == draggedNode) {
-                continue;
-            }
-            node.vx *= damp;
-            node.vy *= damp;
-            node.x += node.vx * step;
-            node.y += node.vy * step;
-            float speed = Math.abs(node.vx) + Math.abs(node.vy);
-            if (speed > maxSpeed) {
-                maxSpeed = speed;
-            }
-        }
-
-        return maxSpeed > SETTLE_EPSILON;
-    }
-
     @Override
     public boolean onTouchEvent(@NonNull MotionEvent event) {
         gestureDetector.onTouchEvent(event);
@@ -1159,6 +1423,9 @@ public class KnowledgeMapView extends View {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 cameraAnimating = false;
+                globeAnimating = false;
+                globeVelYaw = 0f;
+                globeVelPitch = 0f;
                 lastTouchX = x;
                 lastTouchY = y;
                 Node badgeHit = findCollapseBadgeAtScreen(x, y);
@@ -1190,12 +1457,20 @@ public class KnowledgeMapView extends View {
                 }
                 float dx = x - lastTouchX;
                 float dy = y - lastTouchY;
-                if (draggedNode != null) {
+                if (layoutMode == LAYOUT_GLOBE_3D && isMapDragging) {
+                    float dYaw = dx * 0.0055f;
+                    float dPitch = -dy * 0.0055f;
+                    globeYaw += dYaw;
+                    globePitch = Math.max(-1.25f, Math.min(1.25f, globePitch + dPitch));
+                    globeVelYaw = dYaw;
+                    globeVelPitch = dPitch;
+                    invalidate();
+                } else if (draggedNode != null) {
                     draggedNode.x += dx / scaleFactor;
                     draggedNode.y += dy / scaleFactor;
                     draggedNode.vx = 0f;
                     draggedNode.vy = 0f;
-                    wakeSimulation();
+                    invalidate();
                 } else if (isMapDragging) {
                     offsetX += dx;
                     offsetY += dy;
@@ -1208,8 +1483,10 @@ public class KnowledgeMapView extends View {
 
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                if (draggedNode != null) {
-                    wakeSimulation();
+                if (layoutMode == LAYOUT_GLOBE_3D) {
+                    postInvalidateOnAnimation(); // Let inertia glide smoothly and sleep
+                } else if (draggedNode != null) {
+                    invalidate();
                 }
                 pressedNode = null;
                 draggedNode = null;
@@ -1239,6 +1516,11 @@ public class KnowledgeMapView extends View {
                 triggerRipple(target);
                 performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                 performClick();
+                if (layoutMode == LAYOUT_GLOBE_3D && target.parent != null && target.screenZ < 0.62f) {
+                    float[] angles = MapLayoutMath.anglesToFaceFront(target.gx, target.gy, target.gz);
+                    animateGlobeTo(angles[0], angles[1], scaleFactor);
+                    return true;
+                }
                 if (onNodeClickListener != null) {
                     onNodeClickListener.onNodeClick(target.topic);
                 }
@@ -1255,7 +1537,13 @@ public class KnowledgeMapView extends View {
             Node target = findNodeAtScreen(e.getX(), e.getY());
             if (target != null) {
                 triggerRipple(target);
-                focusOnNode(target);
+                if (layoutMode == LAYOUT_GLOBE_3D) {
+                    if (onNodeClickListener != null) {
+                        onNodeClickListener.onNodeClick(target.topic);
+                    }
+                } else {
+                    focusOnNode(target);
+                }
             } else {
                 recenterView();
             }
@@ -1284,6 +1572,11 @@ public class KnowledgeMapView extends View {
     private class ScaleListener extends ScaleGestureDetector.SimpleOnScaleGestureListener {
         @Override
         public boolean onScale(@NonNull ScaleGestureDetector detector) {
+            if (layoutMode == LAYOUT_GLOBE_3D) {
+                scaleFactor = Math.max(0.45f, Math.min(2.4f, scaleFactor * detector.getScaleFactor()));
+                invalidate();
+                return true;
+            }
             float prevScale = scaleFactor;
             float newScale = Math.max(MIN_SCALE, Math.min(scaleFactor * detector.getScaleFactor(), MAX_SCALE));
             float ratio = newScale / prevScale;
@@ -1343,6 +1636,22 @@ public class KnowledgeMapView extends View {
 
     @Nullable
     private Node findCollapseBadgeAtScreen(float screenX, float screenY) {
+        if (layoutMode == LAYOUT_GLOBE_3D) {
+            for (int i = sortedDrawNodes.size() - 1; i >= 0; i--) {
+                Node node = sortedDrawNodes.get(i);
+                if (node.children.isEmpty() || node.screenZ < -0.15f) continue;
+                float depthNorm = (node.screenZ + 1f) * 0.5f;
+                float drawScale = Math.max(0.42f, Math.min(1.15f, (0.50f + depthNorm * 0.55f) * node.screenScale));
+                float ringRadius = getBaseRadius(node) + RING_OFFSET;
+                float bx = node.screenX + (ringRadius * 0.72f) * drawScale;
+                float by = node.screenY - (ringRadius * 0.72f) * drawScale;
+                float hitR = (BADGE_RADIUS + 20f) * drawScale;
+                float dx = screenX - bx;
+                float dy = screenY - by;
+                if (dx * dx + dy * dy <= hitR * hitR) return node;
+            }
+            return null;
+        }
         float worldX = (screenX - offsetX) / scaleFactor;
         float worldY = (screenY - offsetY) / scaleFactor;
         for (int i = visibleNodes.size() - 1; i >= 0; i--) {
@@ -1365,6 +1674,18 @@ public class KnowledgeMapView extends View {
 
     @Nullable
     private Node findNodeAtScreen(float screenX, float screenY) {
+        if (layoutMode == LAYOUT_GLOBE_3D) {
+            for (int i = sortedDrawNodes.size() - 1; i >= 0; i--) {
+                Node node = sortedDrawNodes.get(i);
+                float depthNorm = (node.screenZ + 1f) * 0.5f;
+                float drawScale = Math.max(0.42f, Math.min(1.15f, (0.50f + depthNorm * 0.55f) * node.screenScale));
+                float hitRadius = (getBaseRadius(node) + RING_OFFSET) * 1.25f * drawScale;
+                float dx = screenX - node.screenX;
+                float dy = screenY - node.screenY;
+                if (dx * dx + dy * dy <= hitRadius * hitRadius) return node;
+            }
+            return null;
+        }
         float worldX = (screenX - offsetX) / scaleFactor;
         float worldY = (screenY - offsetY) / scaleFactor;
         for (int i = visibleNodes.size() - 1; i >= 0; i--) {
@@ -1411,8 +1732,11 @@ public class KnowledgeMapView extends View {
     public static class Node {
         public Topic topic;
         public float x, y, vx, vy;
+        public float gx, gy, gz, globeShell = 1f;
+        public float screenX, screenY, screenZ, screenScale = 1f;
         public int depth = 0;
         public int totalDescendants = 0;
+        public int subtreeWeight = 1;
         public boolean hasPosition = false;
         public String labelLine1 = "";
         public String labelLine2 = "";

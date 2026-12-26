@@ -117,9 +117,15 @@ public class AtlasFragment extends Fragment {
         updateLayoutToggleLabel();
 
         chipLayoutToggle.setOnClickListener(v -> {
-            int nextMode = mapView.getLayoutMode() == KnowledgeMapView.LAYOUT_RADIAL
-                    ? KnowledgeMapView.LAYOUT_VERTICAL_SPINE
-                    : KnowledgeMapView.LAYOUT_RADIAL;
+            int curMode = mapView.getLayoutMode();
+            int nextMode;
+            if (curMode == KnowledgeMapView.LAYOUT_RADIAL) {
+                nextMode = KnowledgeMapView.LAYOUT_VERTICAL_SPINE;
+            } else if (curMode == KnowledgeMapView.LAYOUT_VERTICAL_SPINE) {
+                nextMode = KnowledgeMapView.LAYOUT_GLOBE_3D;
+            } else {
+                nextMode = KnowledgeMapView.LAYOUT_RADIAL;
+            }
             mapView.setLayoutMode(nextMode);
             updateLayoutToggleLabel();
             String uid = FirebaseAuth.getInstance().getUid();
@@ -910,8 +916,14 @@ public class AtlasFragment extends Fragment {
 
     private void updateLayoutToggleLabel() {
         if (chipLayoutToggle == null || mapView == null) return;
-        boolean spine = mapView.getLayoutMode() == KnowledgeMapView.LAYOUT_VERTICAL_SPINE;
-        chipLayoutToggle.setText(spine ? "Layout: Roadmap" : "Layout: Radial");
+        int mode = mapView.getLayoutMode();
+        if (mode == KnowledgeMapView.LAYOUT_VERTICAL_SPINE) {
+            chipLayoutToggle.setText("Layout: Roadmap");
+        } else if (mode == KnowledgeMapView.LAYOUT_GLOBE_3D) {
+            chipLayoutToggle.setText("Layout: 3D Globe");
+        } else {
+            chipLayoutToggle.setText("Layout: Radial");
+        }
     }
 
     private void updateBranchChip() {
