@@ -51,9 +51,11 @@ public class ProgressFragment extends Fragment {
             List<Topic> topics = AppDatabase.getInstance(appContext).topicDao().getAllTopics(userId);
             int total = topics.size();
             int completed = 0;
+            int totalFocusMinutes = 0;
             float totalProgress = 0;
 
             for (Topic t : topics) {
+                totalFocusMinutes += Math.max(0, t.studyMinutes);
                 if (t.isCompleted) {
                     completed++;
                     totalProgress += 100;
@@ -68,6 +70,7 @@ public class ProgressFragment extends Fragment {
 
             int finalCompleted = completed;
             int finalTotal = total;
+            int finalFocusMinutes = totalFocusMinutes;
             AppExecutors.getInstance().mainThread().execute(() -> {
                 View root = getView();
                 if (!isAdded() || root == null) return;
@@ -82,9 +85,13 @@ public class ProgressFragment extends Fragment {
                 TextView streakCaption = root.findViewById(R.id.text_streak_caption);
                 TextView bestStreak = root.findViewById(R.id.text_best_streak);
                 streakValue.setText(streak.currentStreak == 1 ? "1 day" : streak.currentStreak + " days");
-                streakCaption.setText(streak.studiedToday
+                String caption = streak.studiedToday
                         ? "You studied today — nice momentum."
-                        : "Pick up a topic whenever you're ready.");
+                        : "Pick up a topic whenever you're ready.";
+                if (finalFocusMinutes > 0) {
+                    caption += " • " + finalFocusMinutes + " min focused";
+                }
+                streakCaption.setText(caption);
                 bestStreak.setText("Best: " + streak.bestStreak + "d");
 
                 bindMilestone(

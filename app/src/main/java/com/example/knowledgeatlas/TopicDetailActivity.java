@@ -4,6 +4,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.view.HapticFeedbackConstants;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.ProgressBar;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -23,7 +28,11 @@ import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
 import com.example.knowledgeatlas.utils.ExportUtils;
+import com.example.knowledgeatlas.utils.FocusTimerHelper;
 import com.example.knowledgeatlas.utils.StudyTracker;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
@@ -253,6 +262,11 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
         } else if (id == R.id.action_favorite) {
             toggleFavorite(item);
             return true;
+        } else if (id == R.id.action_focus_timer) {
+            if (currentTopic != null) {
+                showFocusTimerSheet();
+            }
+            return true;
         } else if (id == R.id.action_flashcards) {
             if (currentTopic != null) {
                 Intent intent = new Intent(this, FlashcardsActivity.class);
@@ -299,6 +313,165 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
         MenuItem favItem = menu.findItem(R.id.action_favorite);
         updateFavoriteIcon(favItem);
         return super.onPrepareOptionsMenu(menu);
+    }
+
+    private void showFocusTimerSheet() {
+        if (currentTopic == null) return;
+        Topic topic = currentTopic;
+        BottomSheetDialog dialog = new BottomSheetDialog(this);
+        View sheet = LayoutInflater.from(this).inflate(R.layout.dialog_focus_timer, null);
+        dialog.setContentView(sheet);
+
+        TextView textTopic = sheet.findViewById(R.id.text_timer_topic);
+        TextView textTotal = sheet.findViewById(R.id.text_timer_studied_total);
+        Chip chipFocus = sheet.findViewById(R.id.chip_mode_focus);
+        Chip chipBreak = sheet.findViewById(R.id.chip_mode_break);
+        TextView textCountdown = sheet.findViewById(R.id.text_timer_countdown);
+        ProgressBar progressBar = sheet.findViewById(R.id.progress_focus_timer);
+        MaterialButton btnToggle = sheet.findViewById(R.id.button_timer_toggle);
+        MaterialButton btnReset = sheet.findViewById(R.id.button_timer_reset);
+        MaterialButton btnLog = sheet.findViewById(R.id.button_timer_log);
+
+        textTopic.setText(topic.title);
+        textTotal.setText("Total focused on this topic: " + topic.studyMinutes + " min");
+
+        FocusTimerHelper.TimerState[] stateRef = new FocusTimerHelper.TimerState[]{
+                FocusTimerHelper.loadState(this, topic.id)
+        };
+        if (stateRef[0].isBreak) {
+            chipBreak.setChecked(true);
+        } else {
+            chipFocus.setChecked(true);
+        }
+
+        Handler handler = new Handler(Looper.getMainLooper());
+        Runnable[] tickRef = new Runnable[1];
+
+        Runnable updateUi = () -> {
+            FocusTimerHelper.TimerState s = stateRef[0];
+            long remaining = s.isRunning
+                    ? Math.max(0L, s.endElapsedMs - SystemClock.elapsedRealtime())
+                    : s.remainingMs;
+            textCountdown.setText(FocusTimerHelper.formatTime(remaining));
+            progressBar.setProgress(FocusTimerHelper.computeProgressPercent(s.totalMs, remaining));
+            btnToggle.setText(s.isRunning ? "Pause" : (s.isBreak ? "Start Break" : "Start Focus"));
+            int elapsedMins = FocusTimerHelper.elapsedWholeMinutes(s.totalMs, remaining);
+            btnLog.setVisibility(!s.isBreak && elapsedMins >= 1 ? View.VISIBLE : View.GONE);
+            btnLog.setText("Save & Log +" + elapsedMins + " min");
+        };
+
+        Runnable finishSession = () -> {
+            FocusTimerHelper.TimerState s = stateRef[0];
+            int minutesToLog = s.isBreak ? 0 : Math.max(1, FocusTimerHelper.elapsedWholeMinutes(s.totalMs, 0L));
+            FocusTimerHelper.clearState(this, topic.id);
+            stateRef[0] = new FocusTimerHelper.TimerState(
+                    topic.id, s.isBreak, false, s.totalMs, s.totalMs, 0L
+            );
+            sheet.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            if (minutesToLog > 0) {
+                logStudyMinutes(topic, minutesToLog, textTotal);
+            } else {
+                Toast.makeText(this, "Break complete — ready to focus!", Toast.LENGTH_SHORT).show();
+            }
+            updateUi.run();
+        };
+
+        tickRef[0] = new Runnable() {
+            @Override
+            public void run() {
+                if (!dialog.isShowing()) return;
+                FocusTimerHelper.TimerState s = stateRef[0];
+                if (!s.isRunning) return;
+                long remaining = s.endElapsedMs - SystemClock.elapsedRealtime();
+                if (remaining <= 0L) {
+                    finishSession.run();
+                    return;
+                }
+                updateUi.run();
+                handler.postDelayed(this, 500L);
+            }
+        };
+
+        chipFocus.setOnClickListener(v -> {
+            handler.removeCallbacks(tickRef[0]);
+            long total = FocusTimerHelper.FOCUS_DURATION_MS;
+            stateRef[0] = new FocusTimerHelper.TimerState(topic.id, false, false, total, total, 0L);
+            FocusTimerHelper.saveState(this, stateRef[0]);
+            updateUi.run();
+        });
+
+        chipBreak.setOnClickListener(v -> {
+            handler.removeCallbacks(tickRef[0]);
+            long total = FocusTimerHelper.BREAK_DURATION_MS;
+            stateRef[0] = new FocusTimerHelper.TimerState(topic.id, true, false, total, total, 0L);
+            FocusTimerHelper.saveState(this, stateRef[0]);
+            updateUi.run();
+        });
+
+        btnToggle.setOnClickListener(v -> {
+            FocusTimerHelper.TimerState s = stateRef[0];
+            if (s.isRunning) {
+                long remaining = Math.max(0L, s.endElapsedMs - SystemClock.elapsedRealtime());
+                stateRef[0] = new FocusTimerHelper.TimerState(topic.id, s.isBreak, false, s.totalMs, remaining, 0L);
+                FocusTimerHelper.saveState(this, stateRef[0]);
+                handler.removeCallbacks(tickRef[0]);
+            } else {
+                long remaining = s.remainingMs > 0L ? s.remainingMs : s.totalMs;
+                long endElapsed = SystemClock.elapsedRealtime() + remaining;
+                stateRef[0] = new FocusTimerHelper.TimerState(topic.id, s.isBreak, true, s.totalMs, remaining, endElapsed);
+                FocusTimerHelper.saveState(this, stateRef[0]);
+                handler.post(tickRef[0]);
+            }
+            updateUi.run();
+        });
+
+        btnReset.setOnClickListener(v -> {
+            handler.removeCallbacks(tickRef[0]);
+            FocusTimerHelper.TimerState s = stateRef[0];
+            stateRef[0] = new FocusTimerHelper.TimerState(topic.id, s.isBreak, false, s.totalMs, s.totalMs, 0L);
+            FocusTimerHelper.clearState(this, topic.id);
+            updateUi.run();
+        });
+
+        btnLog.setOnClickListener(v -> {
+            FocusTimerHelper.TimerState s = stateRef[0];
+            long remaining = s.isRunning
+                    ? Math.max(0L, s.endElapsedMs - SystemClock.elapsedRealtime())
+                    : s.remainingMs;
+            int elapsedMins = FocusTimerHelper.elapsedWholeMinutes(s.totalMs, remaining);
+            handler.removeCallbacks(tickRef[0]);
+            FocusTimerHelper.clearState(this, topic.id);
+            stateRef[0] = new FocusTimerHelper.TimerState(topic.id, false, false, FocusTimerHelper.FOCUS_DURATION_MS, FocusTimerHelper.FOCUS_DURATION_MS, 0L);
+            if (elapsedMins >= 1) {
+                logStudyMinutes(topic, elapsedMins, textTotal);
+            }
+            updateUi.run();
+        });
+
+        dialog.setOnDismissListener(d -> handler.removeCallbacks(tickRef[0]));
+        updateUi.run();
+        if (stateRef[0].isRunning) {
+            if (stateRef[0].remainingMs <= 0L) {
+                finishSession.run();
+            } else {
+                handler.post(tickRef[0]);
+            }
+        }
+        dialog.show();
+    }
+
+    private void logStudyMinutes(@NonNull Topic topic, int minutes, @NonNull TextView textTotal) {
+        if (minutes <= 0) return;
+        topic.studyMinutes += minutes;
+        String userId = FirebaseAuth.getInstance().getUid();
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            AppDatabase.getInstance(getApplicationContext()).topicDao().updateTopic(topic);
+            if (userId != null) {
+                StudyTracker.recordStudyActivity(getApplicationContext(), userId);
+            }
+        });
+        textTotal.setText("Total focused on this topic: " + topic.studyMinutes + " min");
+        Toast.makeText(this, "Logged +" + minutes + " focus min!", Toast.LENGTH_SHORT).show();
     }
 
     private void showExportBranchDialog() {
