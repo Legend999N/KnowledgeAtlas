@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "name": "Frontend Developer",
+  "description": "Modern web UI roadmap from semantic HTML and CSS to TypeScript, frameworks, testing, and accessibility.",
+  "nodes": [
+    {
+      "title": "Frontend Developer",
+      "description": "Build accessible, responsive, high-performance web applications.",
+      "notes": "- [ ] Build a responsive page with semantic HTML & CSS Grid\n- [ ] Learn modern ES6+ JavaScript and async/await\n- [ ] Ship an accessible app with automated tests",
+      "resources": "https://roadmap.sh/frontend",
+      "priority": "recommended",
+      "children": [
+        {
+          "title": "HTML & Accessibility",
+          "description": "Semantic markup, forms, landmarks, and ARIA basics.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Semantic Elements & Forms", "description": "Native validation, labels, and document structure.", "priority": "recommended" },
+            { "title": "Keyboard & Screen Readers", "description": "Focus order, contrast, and semantic roles.", "priority": "recommended" }
+          ]
+        },
+        {
+          "title": "Modern CSS",
+          "description": "Layout, responsive design, and design tokens.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Flexbox & CSS Grid", "description": "1D and 2D responsive layouts.", "priority": "recommended" },
+            { "title": "Custom Properties & Media Queries", "description": "Theming, dark mode, and fluid type.", "priority": "recommended" },
+            { "title": "Container Queries & Transitions", "description": "Component-driven responsiveness.", "priority": "optional" }
+          ]
+        },
+        {
+          "title": "JavaScript & TypeScript",
+          "description": "Core language mechanics and static typing.",
+          "priority": "recommended",
+          "children": [
+            { "title": "DOM, Events & Fetch API", "description": "Interactivity and network requests.", "priority": "recommended" },
+            { "title": "Promises & Async/Await", "description": "Asynchronous control flow.", "priority": "recommended" },
+            { "title": "TypeScript", "description": "Interfaces, generics, and type narrowing.", "priority": "recommended" }
+          ]
+        },
+        {
+          "title": "UI Frameworks",
+          "description": "Pick one component-driven framework.",
+          "priority": "recommended",
+          "children": [
+            { "title": "React", "description": "Hooks, state, and ecosystem.", "priority": "recommended" },
+            { "title": "Vue", "description": "Composition API and single-file components.", "priority": "alternative" },
+            { "title": "Angular / Svelte", "description": "Structured enterprise or compiler-first UIs.", "priority": "optional" }
+          ]
+        },
+        {
+          "title": "Tooling & Testing",
+          "description": "Bundle, lint, and verify UI behavior.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Package Managers & Vite", "description": "npm/pnpm, dev server, and production builds.", "priority": "recommended" },
+            { "title": "Unit & E2E Tests", "description": "Vitest/Jest, Testing Library, and Playwright.", "priority": "recommended" }
+          ]
+        },
+        {
+          "title": "Web Security & Performance",
+          "description": "Core Web Vitals and safe rendering.",
+          "priority": "recommended",
+          "children": [
+            { "title": "XSS, CSRF & CORS", "description": "Prevent common frontend vulnerabilities.", "priority": "recommended" },
+            { "title": "LCP, INP & CLS", "description": "Measure and optimize real-world speed.", "priority": "recommended" }
+          ]
+        }
+      ]
+    }
+  ]
+}

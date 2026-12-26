@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "name": "Backend Developer",
+  "description": "Server-side engineering roadmap covering internet, languages, databases, APIs, security, caching, and scaling.",
+  "nodes": [
+    {
+      "title": "Backend Developer",
+      "description": "Complete roadmap to becoming a modern backend developer.",
+      "notes": "- [ ] Master HTTP and core web fundamentals\n- [ ] Build and deploy a REST API with authentication\n- [ ] Add relational database indexing and caching",
+      "resources": "https://roadmap.sh/backend",
+      "priority": "recommended",
+      "children": [
+        {
+          "title": "Internet",
+          "description": "Understand how data moves across the web.",
+          "notes": "- [ ] How does the internet work?\n- [ ] HTTP/HTTPS request lifecycle\n- [ ] DNS, domain names, and hosting\n- [ ] How browsers render and cache responses",
+          "resources": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+          "priority": "recommended",
+          "children": [
+            { "title": "How does the internet work?", "description": "IP, TCP/UDP, packets, and routing.", "priority": "recommended" },
+            { "title": "HTTP", "description": "Methods, status codes, headers, and HTTP/2.", "priority": "recommended" },
+            { "title": "Domain Name & DNS", "description": "DNS records, resolution, and TTL.", "priority": "recommended" },
+            { "title": "Hosting & Browsers", "description": "Origins, cookies, and browser networking.", "priority": "recommended" }
+          ]
+        },
+        {
+          "title": "Pick a Language",
+          "description": "Choose one primary server-side language and master its ecosystem.",
+          "notes": "- [ ] Learn syntax, concurrency, and package management\n- [ ] Build a CLI and simple HTTP server",
+          "priority": "recommended",
+          "children": [
+            { "title": "Python", "description": "FastAPI / Django ecosystem.", "priority": "recommended" },
+            { "title": "JavaScript (Node.js)", "description": "Async I/O with Express or Fastify.", "priority": "recommended" },
+            { "title": "Go", "description": "Lightweight goroutines and stdlib net/http.", "priority": "alternative" },
+            { "title": "Java", "description": "Spring Boot enterprise backend stack.", "priority": "alternative" },
+            { "title": "C#", "description": "ASP.NET Core backend services.", "priority": "alternative" },
+            { "title": "Rust", "description": "High-performance Axum / Actix services.", "priority": "optional" },
+            { "title": "Ruby", "description": "Ruby on Rails convention-driven web apps.", "priority": "optional" },
+            { "title": "PHP", "description": "Laravel modern PHP ecosystem.", "priority": "optional" }
+          ]
+        },
+        {
+          "title": "Version Control Systems",
+          "description": "Track code changes and collaborate safely.",
+          "notes": "- [ ] Branching, merging, and rebasing\n- [ ] Pull requests and code review habits",
+          "priority": "recommended",
+          "children": [
+            { "title": "Git", "description": "Commits, branches, rebase, stash, and bisect.", "priority": "recommended" },
+            { "title": "Repo Hosting Services", "description": "GitHub, GitLab, and Bitbucket workflows.", "priority": "recommended" }
+          ]
+        },
+        {
+          "title": "Relational Databases",
+          "description": "Model structured data with SQL.",
+          "notes": "- [ ] SELECT, JOIN, GROUP BY, and CTEs\n- [ ] Constraints, foreign keys, and schemas",
+          "priority": "recommended",
+          "children": [
+            { "title": "PostgreSQL", "description": "Feature-rich open-source relational DB.", "priority": "recommended" },
+            { "title": "MySQL / MariaDB", "description": "Widely deployed web SQL engines.", "priority": "alternative" },
+            { "title": "SQLite", "description": "Embedded SQL engine for local & edge apps.", "priority": "alternative" },
+            { "title": "MS SQL / Oracle", "description": "Enterprise relational database platforms.", "priority": "optional" }
+          ]
+        },
+        {
+          "title": "Learn about APIs",
+          "description": "Design reliable contracts and secure access.",
+          "notes": "- [ ] Design RESTful resource routes\n- [ ] Document endpoints with OpenAPI\n- [ ] Implement JWT or session authentication",
+          "priority": "recommended",
+          "children": [
+            { "title": "REST & JSON APIs", "description": "Resources, pagination, idempotency, and HATEOAS.", "priority": "recommended" },
+            { "title": "OpenAPI Specs", "description": "Schema-first documentation and codegen.", "priority": "recommended" },
+            { "title": "Authentication", "description": "JWT, OAuth 2.0, Basic, Token, Cookie, OpenID, SAML.", "priority": "recommended" },
+            { "title": "GraphQL", "description": "Typed query language and resolvers.", "priority": "alternative" },
+            { "title": "gRPC", "description": "High-speed Protocol Buffers RPC.", "priority": "alternative" },
+            { "title": "SOAP", "description": "Legacy XML-based service contracts.", "priority": "optional" }
+          ]
+        },
+        {
+          "title": "Caching",
+          "description": "Reduce latency and database load.",
+          "notes": "- [ ] Cache invalidation strategies\n- [ ] TTL, write-through, and cache-aside patterns",
+          "priority": "recommended",
+          "children": [
+            { "title": "Redis", "description": "In-memory data structure store and cache.", "priority": "recommended" },
+            { "title": "Server-Side & CDN", "description": "HTTP Cache-Control, ETag, and edge CDNs.", "priority": "recommended" },
+            { "title": "Memcached", "description": "Simple distributed key-value cache.", "priority": "alternative" },
+            { "title": "Client-Side Caching", "description": "Browser storage and conditional requests.", "priority": "optional" }
+          ]
+        },
+        {
+          "title": "Web Security",
+          "description": "Protect APIs, credentials, and user data.",
+          "notes": "- [ ] Hash passwords with bcrypt/scrypt/Argon2\n- [ ] Audit OWASP Top 10 risks\n- [ ] Configure TLS, CORS, and CSP headers",
+          "priority": "recommended",
+          "children": [
+            { "title": "Hashing & Crypto", "description": "bcrypt, scrypt, SHA-256 (avoid MD5 for passwords).", "priority": "recommended" },
+            { "title": "API Security Best Practices", "description": "HTTPS, OWASP Risks, CORS, SSL/TLS, CSP, rate limiting.", "priority": "recommended" }
+          ]
+        },
+        {
+          "title": "Testing",
+          "description": "Verify correctness before shipping.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Unit Testing", "description": "Isolated business logic tests.", "priority": "recommended" },
+            { "title": "Integration Testing", "description": "Database and API contract tests.", "priority": "recommended" },
+            { "title": "Functional / E2E Testing", "description": "End-to-end user flow verification.", "priority": "alternative" }
+          ]
+        },
+        {
+          "title": "CI / CD",
+          "description": "Automate builds, tests, and safe deployments.",
+          "notes": "- [ ] Run lint and tests on every pull request\n- [ ] Automate staging and production deploys",
+          "priority": "recommended"
+        },
+        {
+          "title": "More about Databases",
+          "description": "Deepen correctness and query performance skills.",
+          "priority": "recommended",
+          "children": [
+            { "title": "ORMs & Migrations", "description": "Schema evolution and query builders.", "priority": "recommended" },
+            { "title": "ACID & Transactions", "description": "Isolation levels, locks, and consistency.", "priority": "recommended" },
+            { "title": "Normalization & N+1 Problem", "description": "Avoid redundant state and chatty queries.", "priority": "recommended" },
+            { "title": "Profiling & Failure Modes", "description": "EXPLAIN plans, slow logs, and deadlocks.", "priority": "optional" }
+          ]
+        },
+        {
+          "title": "Scaling Databases",
+          "description": "Support high throughput and large datasets.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Database Indexes", "description": "B-Tree, Hash, composite, and covering indexes.", "priority": "recommended" },
+            { "title": "Data Replication", "description": "Primary-replica reads and failover.", "priority": "recommended" },
+            { "title": "Sharding Strategies", "description": "Horizontal partitioning keys and trade-offs.", "priority": "optional" },
+            { "title": "CAP Theorem", "description": "Consistency, availability, and partition tolerance.", "priority": "recommended" }
+          ]
+        },
+        {
+          "title": "Software Design & Architecture",
+          "description": "Structure maintainable backend systems.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Design Principles", "description": "SOLID, GOF patterns, DDD, TDD, CQRS, Event Sourcing.", "priority": "recommended" },
+            { "title": "Architectural Patterns", "description": "Monoliths, Microservices, SOA, Serverless, 12-Factor Apps.", "priority": "recommended" }
+          ]
+        },
+        {
+          "title": "Containerization & Orchestration",
+          "description": "Package and operate reproducible workloads.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Docker", "description": "Images, Dockerfiles, Compose, and multi-stage builds.", "priority": "recommended" },
+            { "title": "Kubernetes", "description": "Pods, deployments, services, and autoscaling.", "priority": "alternative" },
+            { "title": "LXC", "description": "Lightweight Linux system containers.", "priority": "optional" }
+          ]
+        },
+        {
+          "title": "Web Servers",
+          "description": "Serve HTTP traffic and reverse-proxy apps.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Nginx", "description": "Reverse proxy, TLS termination, load balancing.", "priority": "recommended" },
+            { "title": "Caddy", "description": "Automatic HTTPS web server.", "priority": "alternative" },
+            { "title": "Apache / MS IIS", "description": "Traditional and Windows HTTP servers.", "priority": "optional" }
+          ]
+        },
+        {
+          "title": "Search Engines",
+          "description": "Full-text indexing and relevance ranking.",
+          "priority": "optional",
+          "children": [
+            { "title": "Elasticsearch", "description": "Distributed full-text search and analytics.", "priority": "recommended" },
+            { "title": "Apache Solr", "description": "Enterprise Lucene-based search platform.", "priority": "alternative" }
+          ]
+        },
+        {
+          "title": "Message Brokers",
+          "description": "Decouple services with asynchronous events.",
+          "priority": "recommended",
+          "children": [
+            { "title": "RabbitMQ", "description": "Work queues, exchanges, and routing keys.", "priority": "recommended" },
+            { "title": "Apache Kafka", "description": "High-throughput distributed event streaming.", "priority": "alternative" }
+          ]
+        },
+        {
+          "title": "Real-Time Data",
+          "description": "Push live updates to clients.",
+          "priority": "alternative",
+          "children": [
+            { "title": "WebSockets", "description": "Full-duplex persistent connections.", "priority": "recommended" },
+            { "title": "Server-Sent Events (SSE)", "description": "One-way HTTP event streams.", "priority": "alternative" },
+            { "title": "Long / Short Polling", "description": "Simple fallback update loops.", "priority": "optional" }
+          ]
+        },
+        {
+          "title": "NoSQL Databases",
+          "description": "Choose specialized non-relational stores when justified.",
+          "priority": "alternative",
+          "children": [
+            { "title": "Document (MongoDB / CouchDB)", "description": "Flexible JSON document storage.", "priority": "recommended" },
+            { "title": "Key-Value (Redis / DynamoDB)", "description": "Fast lookup by primary key.", "priority": "recommended" },
+            { "title": "Realtime (Firebase / RethinkDB)", "description": "Live-synced client collections.", "priority": "alternative" },
+            { "title": "Time Series (InfluxDB / Timescale)", "description": "Metrics and timestamped events.", "priority": "optional" },
+            { "title": "Column & Graph", "description": "Cassandra, HBase, Neo4j, AWS Neptune.", "priority": "optional" }
+          ]
+        },
+        {
+          "title": "Basic Infrastructure Knowledge",
+          "description": "Linux shell, SSH, networking, firewalls, and cloud basics.",
+          "priority": "recommended"
+        },
+        {
+          "title": "Building For Scale",
+          "description": "Keep production services resilient under load.",
+          "priority": "optional",
+          "children": [
+            { "title": "Resilience & Mitigation", "description": "Graceful degradation, throttling, backpressure, circuit breakers.", "priority": "recommended" },
+            { "title": "Migration & Scaling Types", "description": "Zero-downtime rollouts, vertical vs horizontal scaling.", "priority": "recommended" },
+            { "title": "Observability", "description": "Instrumentation, logs, metrics, tracing, and telemetry.", "priority": "recommended" }
+          ]
+        }
+      ]
+    }
+  ]
+}

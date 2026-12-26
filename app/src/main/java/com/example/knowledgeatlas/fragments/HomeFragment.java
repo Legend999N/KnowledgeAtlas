@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.knowledgeatlas.AddTopicActivity;
+import com.example.knowledgeatlas.ImportRoadmapActivity;
 import com.example.knowledgeatlas.R;
 import com.example.knowledgeatlas.TopicDetailActivity;
 import com.example.knowledgeatlas.adapters.CategoryAdapter;
@@ -53,6 +54,10 @@ public class HomeFragment extends Fragment {
         view.findViewById(R.id.button_home_create_first).setOnClickListener(v -> {
             if (getActivity() == null) return;
             startActivity(new Intent(getActivity(), AddTopicActivity.class));
+        });
+        view.findViewById(R.id.button_home_import_roadmap).setOnClickListener(v -> {
+            if (getActivity() == null) return;
+            startActivity(new Intent(getActivity(), ImportRoadmapActivity.class));
         });
 
         loadCategories();

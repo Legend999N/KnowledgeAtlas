@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "name": "Data Structures & Algorithms",
+  "description": "Structured DSA study roadmap covering complexity, core data structures, graph algorithms, and dynamic programming.",
+  "nodes": [
+    {
+      "title": "Data Structures & Algorithms",
+      "description": "Build strong problem-solving fundamentals for coding interviews and systems work.",
+      "notes": "- [ ] Always state time and space complexity first\n- [ ] Practice recognizing patterns instead of memorizing solutions\n- [ ] Review spaced flashcards of key invariants",
+      "priority": "recommended",
+      "children": [
+        {
+          "title": "Complexity Analysis",
+          "description": "Big-O, Omega, Theta, and amortized time/space.",
+          "priority": "recommended"
+        },
+        {
+          "title": "Linear Data Structures",
+          "description": "Contiguous and pointer-based sequences.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Arrays & Strings", "description": "Prefix sums, in-place swaps, and matrix traversal.", "priority": "recommended" },
+            { "title": "Two Pointers & Sliding Window", "description": "Subarray and palindrome linear scans.", "priority": "recommended" },
+            { "title": "Stacks & Queues", "description": "Monotonic stacks, deques, BFS queues.", "priority": "recommended" },
+            { "title": "Linked Lists", "description": "Fast/slow pointers, reversal, dummy heads.", "priority": "recommended" }
+          ]
+        },
+        {
+          "title": "Hashing & Sorting",
+          "description": "O(1) lookups and divide-and-conquer ordering.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Hash Maps & Sets", "description": "Frequency maps, caching, collision handling.", "priority": "recommended" },
+            { "title": "Binary Search", "description": "Sorted arrays and binary search on the answer.", "priority": "recommended" },
+            { "title": "Merge / Quick / Heap Sort", "description": "Stability, worst-case bounds, partitioning.", "priority": "alternative" }
+          ]
+        },
+        {
+          "title": "Trees & Heaps",
+          "description": "Hierarchical structures and priority queues.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Binary Trees & BSTs", "description": "DFS traversals, LCA, height, balancing.", "priority": "recommended" },
+            { "title": "Heaps / Priority Queues", "description": "Top-K problems and stream medians.", "priority": "recommended" },
+            { "title": "Tries", "description": "Prefix search and autocomplete trees.", "priority": "optional" }
+          ]
+        },
+        {
+          "title": "Graphs",
+          "description": "Connectivity, shortest paths, and ordering.",
+          "priority": "recommended",
+          "children": [
+            { "title": "BFS & DFS", "description": "Grid traversal, cycles, connected components.", "priority": "recommended" },
+            { "title": "Topological Sort & Union-Find", "description": "DAG ordering and disjoint sets.", "priority": "recommended" },
+            { "title": "Dijkstra & MST", "description": "Weighted shortest path and spanning trees.", "priority": "alternative" }
+          ]
+        },
+        {
+          "title": "Algorithmic Paradigms",
+          "description": "Optimization and exhaustive search strategies.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Recursion & Backtracking", "description": "Subsets, permutations, constraint pruning.", "priority": "recommended" },
+            { "title": "Dynamic Programming", "description": "1D/2D memoization, tabulation, knapsack, LCS.", "priority": "recommended" },
+            { "title": "Greedy Algorithms", "description": "Intervals, scheduling, exchange arguments.", "priority": "alternative" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "name": "Android Developer",
+  "description": "Core Android development path covering app components, UI, Room, networking, architecture, and testing.",
+  "nodes": [
+    {
+      "title": "Android Developer",
+      "description": "End-to-end roadmap for building production Android apps.",
+      "notes": "- [ ] Master Activity and Fragment lifecycles\n- [ ] Build an offline-first app with Room\n- [ ] Ship with automated tests and adaptive icons",
+      "resources": "https://roadmap.sh/android",
+      "priority": "recommended",
+      "children": [
+        {
+          "title": "Language Fundamentals",
+          "description": "Kotlin or Java essentials for Android.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Java / Kotlin Core", "description": "OOP, generics, collections, null safety.", "priority": "recommended" },
+            { "title": "Concurrency", "description": "Coroutines or Executors for background work.", "priority": "recommended" }
+          ]
+        },
+        {
+          "title": "App Components & Lifecycle",
+          "description": "Core Android building blocks.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Activities & Fragments", "description": "Lifecycle callbacks and saved state.", "priority": "recommended" },
+            { "title": "Intents & Permissions", "description": "Deep links, FileProvider, runtime permissions.", "priority": "recommended" },
+            { "title": "WorkManager & Widgets", "description": "Background scheduling and AppWidgets.", "priority": "alternative" }
+          ]
+        },
+        {
+          "title": "UI & Material 3",
+          "description": "Accessible layouts, themes, and motion.",
+          "priority": "recommended",
+          "children": [
+            { "title": "XML Views & Material 3", "description": "ConstraintLayout, RecyclerView, dark/light themes.", "priority": "recommended" },
+            { "title": "Jetpack Compose", "description": "Declarative modern UI toolkit.", "priority": "alternative" }
+          ]
+        },
+        {
+          "title": "Local Storage",
+          "description": "Persist offline user data safely.",
+          "priority": "recommended",
+          "children": [
+            { "title": "Room Database", "description": "Entities, DAOs, migrations, and schema exports.", "priority": "recommended" },
+            { "title": "SharedPreferences / DataStore", "description": "Lightweight key-value preferences.", "priority": "recommended" }
+          ]
+        },
+        {
+          "title": "Networking & Auth",
+          "description": "Connect securely to remote APIs and identity providers.",
+          "priority": "recommended",
+          "children": [
+            { "title": "REST APIs & JSON", "description": "OkHttp/Retrofit, timeouts, and error handling.", "priority": "recommended" },
+            { "title": "Credential Manager & Firebase", "description": "Modern sign-in and cloud sync.", "priority": "alternative" }
+          ]
+        },
+        {
+          "title": "Architecture & Testing",
+          "description": "Keep apps testable and release-ready.",
+          "priority": "recommended",
+          "children": [
+            { "title": "MVVM & Repository Pattern", "description": "Separation of UI, domain, and data layers.", "priority": "recommended" },
+            { "title": "Unit & Instrumentation Tests", "description": "JUnit, Espresso, and migration checks.", "priority": "recommended" },
+            { "title": "R8, Signing & Play Console", "description": "Shrink, obfuscate, sign, and release APKs/AABs.", "priority": "optional" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -22,6 +22,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
 
 import com.example.knowledgeatlas.AddTopicActivity;
+import com.example.knowledgeatlas.ImportRoadmapActivity;
 import com.example.knowledgeatlas.R;
 import com.example.knowledgeatlas.TopicDetailActivity;
 import com.example.knowledgeatlas.database.AppDatabase;
@@ -134,7 +135,14 @@ public class AtlasFragment extends Fragment {
 
             @Override
             public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
-                if (menuItem.getItemId() == R.id.action_delete_map) {
+                int itemId = menuItem.getItemId();
+                if (itemId == R.id.action_import_roadmap) {
+                    if (getActivity() != null) {
+                        startActivity(new Intent(getActivity(), ImportRoadmapActivity.class));
+                    }
+                    return true;
+                }
+                if (itemId == R.id.action_delete_map) {
                     showDeleteMapConfirmation();
                     return true;
                 }
