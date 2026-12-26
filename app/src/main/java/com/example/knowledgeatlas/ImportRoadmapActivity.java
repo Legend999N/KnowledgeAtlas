@@ -367,14 +367,22 @@ public class ImportRoadmapActivity extends AppCompatActivity {
             }
 
             int[] insertedCount = new int[]{0};
+            Integer firstRootId = null;
             for (int i = 0; i < doc.roots.size(); i++) {
-                insertSubtree(db, userId, doc.roots.get(i), null, i, mergeDuplicates, existingByTitle, insertedCount);
+                Integer rootId = insertSubtree(db, userId, doc.roots.get(i), null, i, mergeDuplicates, existingByTitle, insertedCount);
+                if (firstRootId == null && rootId != null) {
+                    firstRootId = rootId;
+                }
             }
 
-            appContext.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE)
-                    .edit()
-                    .putBoolean(KEY_MAP_CLEARED_PREFIX + userId, false)
-                    .apply();
+            android.content.SharedPreferences.Editor editor = appContext.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE).edit();
+            editor.putBoolean(KEY_MAP_CLEARED_PREFIX + userId, false);
+            if (firstRootId != null) {
+                // Switch straight to the freshly imported roadmap and let large maps auto-collapse cleanly
+                editor.putInt(com.example.knowledgeatlas.fragments.AtlasFragment.KEY_SELECTED_ROOT_PREFIX + userId, firstRootId);
+                editor.remove(com.example.knowledgeatlas.fragments.AtlasFragment.KEY_COLLAPSED_PREFIX + userId + "_" + firstRootId);
+            }
+            editor.apply();
 
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (isFinishing() || isDestroyed()) return;
@@ -391,7 +399,8 @@ public class ImportRoadmapActivity extends AppCompatActivity {
         });
     }
 
-    private void insertSubtree(
+    @Nullable
+    private Integer insertSubtree(
             @NonNull AppDatabase db,
             @NonNull String userId,
             @NonNull RoadmapNode node,
@@ -427,6 +436,7 @@ public class ImportRoadmapActivity extends AppCompatActivity {
         for (int i = 0; i < node.children.size(); i++) {
             insertSubtree(db, userId, node.children.get(i), nextParentId, i, mergeDuplicates, existingByTitle, insertedCount);
         }
+        return nextParentId;
     }
 
     private String readAssetText(@NonNull String path) throws IOException {

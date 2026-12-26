@@ -5,6 +5,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -38,28 +41,42 @@ import com.example.knowledgeatlas.views.KnowledgeMapView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.color.MaterialColors;
 import com.google.firebase.auth.FirebaseAuth;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class AtlasFragment extends Fragment {
 
-    private static final String PREF_ATLAS = "atlas_prefs";
+    public static final String PREF_ATLAS = "atlas_prefs";
     private static final String KEY_MAP_CLEARED_PREFIX = "map_cleared_";
     private static final String KEY_GESTURE_HINT_DISMISSED = "gesture_hint_dismissed";
-    private static final String KEY_LAYOUT_MODE_PREFIX = "layout_mode_";
-    private static final String KEY_COLLAPSED_PREFIX = "collapsed_ids_";
+    public static final String KEY_LAYOUT_MODE_PREFIX = "layout_mode_";
+    public static final String KEY_COLLAPSED_PREFIX = "collapsed_ids_";
+    public static final String KEY_SELECTED_ROOT_PREFIX = "selected_root_";
+    public static final String KEY_AUTO_COLLAPSE = "auto_collapse_large_maps";
+    public static final String KEY_SHOW_PRIORITY_BADGES = "show_priority_badges";
+    public static final String KEY_WRAP_LABELS = "wrap_map_labels";
     private static final int AUTO_COLLAPSE_THRESHOLD = 20;
+    private static final int ROOT_FILTER_ALL = -1;
 
     private KnowledgeMapView mapView;
     private View fabRecenter;
     private View cardHint;
+    private Chip chipMapFilter;
     private Chip chipLayoutToggle;
     private Chip chipToggleBranches;
     private TextView textPriorityLegend;
+    private List<Topic> allLoadedTopics = new ArrayList<>();
+    private List<Topic> availableRoots = new ArrayList<>();
+    private int selectedRootId = ROOT_FILTER_ALL;
     @Nullable
     private String pendingExportContent;
 
@@ -77,6 +94,7 @@ public class AtlasFragment extends Fragment {
         mapView = view.findViewById(R.id.knowledge_map_view);
         fabRecenter = view.findViewById(R.id.fab_recenter);
         cardHint = view.findViewById(R.id.card_atlas_hint);
+        chipMapFilter = view.findViewById(R.id.chip_map_filter);
         chipLayoutToggle = view.findViewById(R.id.chip_layout_toggle);
         chipToggleBranches = view.findViewById(R.id.chip_toggle_branches);
         textPriorityLegend = view.findViewById(R.id.text_priority_legend);
@@ -87,8 +105,12 @@ public class AtlasFragment extends Fragment {
             SharedPreferences prefs = context.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE);
             int savedMode = prefs.getInt(KEY_LAYOUT_MODE_PREFIX + userId, KnowledgeMapView.LAYOUT_RADIAL);
             mapView.setLayoutMode(savedMode);
+            mapView.setShowPriorityBadges(prefs.getBoolean(KEY_SHOW_PRIORITY_BADGES, true));
+            mapView.setWrapLabelsEnabled(prefs.getBoolean(KEY_WRAP_LABELS, true));
+            selectedRootId = prefs.getInt(KEY_SELECTED_ROOT_PREFIX + userId, ROOT_FILTER_ALL);
         }
         updateLayoutToggleLabel();
+        chipMapFilter.setOnClickListener(v -> showMapSwitcherDialog());
 
         chipLayoutToggle.setOnClickListener(v -> {
             int nextMode = mapView.getLayoutMode() == KnowledgeMapView.LAYOUT_RADIAL
@@ -544,32 +566,203 @@ public class AtlasFragment extends Fragment {
 
             List<Topic> finalTopics = topics;
             SharedPreferences prefs = appContext.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE);
-            Set<Integer> restoredCollapsed = loadCollapsedIds(prefs, userId, finalTopics);
-            boolean hasPriority = false;
+            boolean showBadges = prefs.getBoolean(KEY_SHOW_PRIORITY_BADGES, true);
+            boolean wrapLabels = prefs.getBoolean(KEY_WRAP_LABELS, true);
+            boolean autoCollapse = prefs.getBoolean(KEY_AUTO_COLLAPSE, true);
+            int savedMode = prefs.getInt(KEY_LAYOUT_MODE_PREFIX + userId, KnowledgeMapView.LAYOUT_RADIAL);
+
+            List<Topic> roots = new ArrayList<>();
             for (Topic t : finalTopics) {
+                if (t.parentTopicId == null) {
+                    roots.add(t);
+                }
+            }
+            int activeRoot = prefs.getInt(KEY_SELECTED_ROOT_PREFIX + userId, ROOT_FILTER_ALL);
+            boolean validRoot = false;
+            for (Topic r : roots) {
+                if (r.id == activeRoot) {
+                    validRoot = true;
+                    break;
+                }
+            }
+            // If multiple roadmaps exist and no valid selection was stored, focus the largest roadmap
+            // instead of tangling all maps on top of each other.
+            if (!validRoot && roots.size() > 1 && activeRoot != ROOT_FILTER_ALL) {
+                activeRoot = findLargestRootId(finalTopics, roots);
+            } else if (!validRoot && activeRoot == ROOT_FILTER_ALL && roots.size() > 1
+                    && !prefs.contains(KEY_SELECTED_ROOT_PREFIX + userId)) {
+                activeRoot = findLargestRootId(finalTopics, roots);
+            } else if (!validRoot) {
+                activeRoot = ROOT_FILTER_ALL;
+            }
+            int finalActiveRoot = activeRoot;
+            List<Topic> scopedTopics = filterByRoot(finalTopics, finalActiveRoot);
+            Set<Integer> restoredCollapsed = loadCollapsedIds(prefs, userId, finalActiveRoot, scopedTopics, autoCollapse);
+            boolean hasPriority = false;
+            for (Topic t : scopedTopics) {
                 if (t.priority != null && !t.priority.isEmpty() && !Topic.PRIORITY_NONE.equals(t.priority)) {
                     hasPriority = true;
                     break;
                 }
             }
-            boolean finalHasPriority = hasPriority;
+            boolean finalHasPriority = hasPriority && showBadges;
 
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (mapView != null && isAdded()) {
-                    mapView.setTopics(finalTopics, restoredCollapsed);
+                    allLoadedTopics = finalTopics;
+                    availableRoots = roots;
+                    selectedRootId = finalActiveRoot;
+                    mapView.setLayoutMode(savedMode);
+                    mapView.setShowPriorityBadges(showBadges);
+                    mapView.setWrapLabelsEnabled(wrapLabels);
+                    mapView.setTopics(scopedTopics, restoredCollapsed);
+                    updateLayoutToggleLabel();
+                    updateMapSwitcherChip();
                     updateBranchChip();
                     if (textPriorityLegend != null) {
                         textPriorityLegend.setVisibility(finalHasPriority ? View.VISIBLE : View.GONE);
+                        if (finalHasPriority) {
+                            applyColoredPriorityLegend(textPriorityLegend);
+                        }
                     }
                     if (fabRecenter != null) {
-                        fabRecenter.setVisibility(finalTopics.isEmpty() ? View.GONE : View.VISIBLE);
+                        fabRecenter.setVisibility(scopedTopics.isEmpty() ? View.GONE : View.VISIBLE);
                     }
-                    if (cardHint != null && finalTopics.isEmpty()) {
+                    if (cardHint != null && scopedTopics.isEmpty()) {
                         cardHint.setVisibility(View.GONE);
                     }
                 }
             });
         });
+    }
+
+    private void showMapSwitcherDialog() {
+        Context context = getContext();
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (context == null || userId == null || availableRoots.size() <= 1) return;
+
+        String[] labels = new String[availableRoots.size() + 1];
+        labels[0] = "All Maps (" + allLoadedTopics.size() + " topics)";
+        int checked = selectedRootId == ROOT_FILTER_ALL ? 0 : -1;
+        for (int i = 0; i < availableRoots.size(); i++) {
+            Topic root = availableRoots.get(i);
+            int count = filterByRoot(allLoadedTopics, root.id).size();
+            labels[i + 1] = root.title + " (" + count + ")";
+            if (root.id == selectedRootId) {
+                checked = i + 1;
+            }
+        }
+
+        new AlertDialog.Builder(context)
+                .setTitle("Switch Map / Roadmap")
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    int nextRoot = which == 0 ? ROOT_FILTER_ALL : availableRoots.get(which - 1).id;
+                    selectedRootId = nextRoot;
+                    context.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE)
+                            .edit()
+                            .putInt(KEY_SELECTED_ROOT_PREFIX + userId, nextRoot)
+                            .apply();
+                    loadTopics();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void updateMapSwitcherChip() {
+        if (chipMapFilter == null) return;
+        if (availableRoots.size() <= 1) {
+            chipMapFilter.setVisibility(View.GONE);
+            return;
+        }
+        chipMapFilter.setVisibility(View.VISIBLE);
+        if (selectedRootId == ROOT_FILTER_ALL) {
+            chipMapFilter.setText("Map: All ▾");
+            return;
+        }
+        for (Topic r : availableRoots) {
+            if (r.id == selectedRootId) {
+                String label = r.title != null ? r.title : "Roadmap";
+                if (label.length() > 16) label = label.substring(0, 15) + "…";
+                chipMapFilter.setText("Map: " + label + " ▾");
+                return;
+            }
+        }
+        chipMapFilter.setText("Map: All ▾");
+    }
+
+    private void applyColoredPriorityLegend(@NonNull TextView view) {
+        int primary = MaterialColors.getColor(view, androidx.appcompat.R.attr.colorPrimary);
+        int secondary = MaterialColors.getColor(view, com.google.android.material.R.attr.colorSecondary);
+        int outline = MaterialColors.getColor(view, android.R.attr.textColorSecondary);
+
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        int s1 = sb.length();
+        sb.append("★");
+        sb.setSpan(new ForegroundColorSpan(primary), s1, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(" Recommended    ");
+        int s2 = sb.length();
+        sb.append("◆");
+        sb.setSpan(new ForegroundColorSpan(secondary), s2, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(" Alternative    ");
+        int s3 = sb.length();
+        sb.append("○");
+        sb.setSpan(new ForegroundColorSpan(outline), s3, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(" Optional");
+        view.setText(sb);
+    }
+
+    private static int findLargestRootId(@NonNull List<Topic> allTopics, @NonNull List<Topic> roots) {
+        int bestId = roots.get(0).id;
+        int bestCount = -1;
+        for (Topic r : roots) {
+            int c = filterByRoot(allTopics, r.id).size();
+            if (c > bestCount) {
+                bestCount = c;
+                bestId = r.id;
+            }
+        }
+        return bestId;
+    }
+
+    @NonNull
+    private static List<Topic> filterByRoot(@NonNull List<Topic> allTopics, int rootId) {
+        if (rootId == ROOT_FILTER_ALL) {
+            return allTopics;
+        }
+        Map<Integer, List<Topic>> childrenMap = new HashMap<>();
+        Topic root = null;
+        for (Topic t : allTopics) {
+            if (t.id == rootId) root = t;
+            if (t.parentTopicId != null) {
+                List<Topic> list = childrenMap.get(t.parentTopicId);
+                if (list == null) {
+                    list = new ArrayList<>();
+                    childrenMap.put(t.parentTopicId, list);
+                }
+                list.add(t);
+            }
+        }
+        if (root == null) return allTopics;
+
+        List<Topic> result = new ArrayList<>();
+        Set<Integer> visited = new HashSet<>();
+        Deque<Topic> queue = new ArrayDeque<>();
+        queue.add(root);
+        visited.add(root.id);
+        while (!queue.isEmpty()) {
+            Topic cur = queue.removeFirst();
+            result.add(cur);
+            List<Topic> kids = childrenMap.get(cur.id);
+            if (kids != null) {
+                for (Topic k : kids) {
+                    if (visited.add(k.id)) {
+                        queue.addLast(k);
+                    }
+                }
+            }
+        }
+        return result;
     }
 
     private void updateLayoutToggleLabel() {
@@ -598,7 +791,7 @@ public class AtlasFragment extends Fragment {
         }
         context.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE)
                 .edit()
-                .putStringSet(KEY_COLLAPSED_PREFIX + userId, encoded)
+                .putStringSet(KEY_COLLAPSED_PREFIX + userId + "_" + selectedRootId, encoded)
                 .apply();
     }
 
@@ -606,9 +799,11 @@ public class AtlasFragment extends Fragment {
     private Set<Integer> loadCollapsedIds(
             @NonNull SharedPreferences prefs,
             @NonNull String userId,
-            @NonNull List<Topic> topics
+            int scopeRootId,
+            @NonNull List<Topic> topics,
+            boolean autoCollapseEnabled
     ) {
-        String key = KEY_COLLAPSED_PREFIX + userId;
+        String key = KEY_COLLAPSED_PREFIX + userId + "_" + scopeRootId;
         if (prefs.contains(key)) {
             Set<String> raw = prefs.getStringSet(key, null);
             Set<Integer> parsed = new HashSet<>();
@@ -622,12 +817,12 @@ public class AtlasFragment extends Fragment {
             }
             return parsed;
         }
-        // Auto-collapse deeper branches on first load for large maps (20+ nodes)
-        if (topics.size() >= AUTO_COLLAPSE_THRESHOLD) {
+        // Auto-collapse deeper branches on first view of any large map (20+ nodes)
+        if (autoCollapseEnabled && topics.size() >= AUTO_COLLAPSE_THRESHOLD) {
             Set<Integer> parentIds = new HashSet<>();
             Set<Integer> rootIds = new HashSet<>();
             for (Topic t : topics) {
-                if (t.parentTopicId == null) {
+                if (t.parentTopicId == null || t.id == scopeRootId) {
                     rootIds.add(t.id);
                 } else {
                     parentIds.add(t.parentTopicId);
