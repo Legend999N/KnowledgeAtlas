@@ -426,21 +426,47 @@
                         android:minHeight="@dimen/min_touch_target"
                         android:text="Daily study reminder" />
 
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch_skip_if_studied"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/min_touch_target"
+                        android:text="Skip if I already studied today" />
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Off by default. Skips reminding you on days you already studied."
+                        android:text="Uses Android alarms for timely delivery. Allow Alarms &amp; reminders in App Info for exact-minute timing."
                         android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/button_reminder_time"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_sm"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:text="Reminder time: 8:00 PM"
-                        app:cornerRadius="@dimen/radius_md" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/button_reminder_time"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:maxLines="1"
+                            android:minHeight="@dimen/min_touch_target"
+                            android:text="Time: 8:00 PM"
+                            app:cornerRadius="@dimen/radius_md" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/button_test_reminder"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_sm"
+                            android:minHeight="@dimen/min_touch_target"
+                            android:text="Send Test"
+                            app:cornerRadius="@dimen/radius_md" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

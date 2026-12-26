@@ -29,6 +29,7 @@ import androidx.core.content.ContextCompat;
 import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.fragments.AtlasFragment;
 import com.example.knowledgeatlas.models.Topic;
+import com.example.knowledgeatlas.receivers.StudyReminderReceiver;
 import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
 import com.example.knowledgeatlas.utils.AuthHelper;
@@ -58,10 +59,12 @@ public class SettingsActivity extends AppCompatActivity {
     private ShapeableImageView imageProfile;
     private TextView textInitials;
     private MaterialSwitch switchReminder;
+    private MaterialSwitch switchSkipIfStudied;
     private MaterialButton buttonReminderTime;
     private TextView textStorageUsage;
     private int reminderHour = StudyReminderScheduler.DEFAULT_HOUR;
     private int reminderMinute = StudyReminderScheduler.DEFAULT_MINUTE;
+    private boolean pendingTestNotification = false;
 
     private final ActivityResultLauncher<String> pickImageLauncher = registerForActivityResult(
             new ActivityResultContracts.GetContent(),
@@ -75,6 +78,15 @@ public class SettingsActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String> notificationPermissionLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(),
             granted -> {
+                if (pendingTestNotification) {
+                    pendingTestNotification = false;
+                    if (granted) {
+                        sendTestReminderNotification();
+                    } else {
+                        Toast.makeText(this, "Notification permission is required for study reminders.", Toast.LENGTH_SHORT).show();
+                    }
+                    return;
+                }
                 if (granted) {
                     applyReminderState(true);
                 } else {
@@ -378,10 +390,15 @@ public class SettingsActivity extends AppCompatActivity {
         });
 
         switchReminder = findViewById(R.id.switch_study_reminder);
+        switchSkipIfStudied = findViewById(R.id.switch_skip_if_studied);
         buttonReminderTime = findViewById(R.id.button_reminder_time);
+        MaterialButton buttonTestReminder = findViewById(R.id.button_test_reminder);
         reminderHour = StudyReminderScheduler.getHour(this);
         reminderMinute = StudyReminderScheduler.getMinute(this);
         switchReminder.setChecked(StudyReminderScheduler.isEnabled(this));
+        switchSkipIfStudied.setChecked(StudyReminderScheduler.shouldSkipIfStudiedToday(this));
+        switchSkipIfStudied.setOnCheckedChangeListener((btn, checked) ->
+                StudyReminderScheduler.setSkipIfStudiedToday(this, checked));
         updateReminderTimeButton();
 
         switchReminder.setOnCheckedChangeListener((btn, isChecked) -> {
@@ -389,6 +406,7 @@ public class SettingsActivity extends AppCompatActivity {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                         && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                         != PackageManager.PERMISSION_GRANTED) {
+                    pendingTestNotification = false;
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
                 } else {
                     applyReminderState(true);
@@ -414,6 +432,17 @@ public class SettingsActivity extends AppCompatActivity {
                 reminderMinute,
                 false
         ).show());
+
+        buttonTestReminder.setOnClickListener(v -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                pendingTestNotification = true;
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            } else {
+                sendTestReminderNotification();
+            }
+        });
     }
 
     private void setupDataAndAccountSection() {
@@ -571,17 +600,34 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void updateReminderTimeButton() {
         if (buttonReminderTime != null) {
-            buttonReminderTime.setText("Reminder time: " + StudyReminderScheduler.formatTimeLabel(reminderHour, reminderMinute));
+            buttonReminderTime.setText("Time: " + StudyReminderScheduler.formatTimeLabel(reminderHour, reminderMinute));
         }
     }
 
     private void applyReminderState(boolean enabled) {
         StudyReminderScheduler.savePreferences(this, enabled, reminderHour, reminderMinute);
         if (enabled) {
-            StudyReminderScheduler.scheduleNext(this, reminderHour, reminderMinute);
+            if (!StudyReminderReceiver.canPostNotifications(this)) {
+                Toast.makeText(this, "Notifications are turned off for Knowledge Atlas in system settings.", Toast.LENGTH_LONG).show();
+            }
+            boolean exact = StudyReminderScheduler.scheduleNext(this, reminderHour, reminderMinute);
+            String label = StudyReminderScheduler.formatTimeLabel(reminderHour, reminderMinute);
+            String msg = exact
+                    ? "Daily reminder set for " + label
+                    : "Reminder set for " + label + " (allow Alarms & reminders for exact timing)";
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
         } else {
             StudyReminderScheduler.cancel(this);
         }
+    }
+
+    private void sendTestReminderNotification() {
+        if (!StudyReminderReceiver.canPostNotifications(this)) {
+            Toast.makeText(this, "Enable notifications for Knowledge Atlas in system Settings first.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        StudyReminderReceiver.handleReminderTrigger(getApplicationContext(), true);
+        Toast.makeText(this, "Test notification sent!", Toast.LENGTH_SHORT).show();
     }
 
     private static long folderSize(@NonNull File dir) {

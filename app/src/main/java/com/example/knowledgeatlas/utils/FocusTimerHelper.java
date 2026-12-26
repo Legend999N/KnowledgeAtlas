@@ -1,10 +1,16 @@
 package com.example.knowledgeatlas.utils;
 
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
+
+import com.example.knowledgeatlas.receivers.FocusTimerReceiver;
 
 import java.util.Locale;
 
@@ -26,6 +32,7 @@ public final class FocusTimerHelper {
     private static final String KEY_TOTAL_MS = "total_ms";
     private static final String KEY_FOCUS_MINUTES = "custom_focus_minutes";
     private static final String KEY_BREAK_MINUTES = "custom_break_minutes";
+    private static final int ALARM_REQUEST_CODE = 4001;
     public static final int DEFAULT_FOCUS_MINUTES = 25;
     public static final int DEFAULT_BREAK_MINUTES = 5;
 
@@ -124,10 +131,103 @@ public final class FocusTimerHelper {
     }
 
     public static void clearState(@NonNull Context context, int topicId) {
-        SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        if (prefs.getInt(KEY_TOPIC_ID, -1) == topicId) {
-            prefs.edit().clear().apply();
+        synchronized (FocusTimerHelper.class) {
+            SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+            if (prefs.getInt(KEY_TOPIC_ID, -1) == topicId) {
+                // Remove only session keys so custom focus/break durations stay preserved
+                prefs.edit()
+                        .remove(KEY_TOPIC_ID)
+                        .remove(KEY_IS_BREAK)
+                        .remove(KEY_IS_RUNNING)
+                        .remove(KEY_TOTAL_MS)
+                        .remove(KEY_REMAINING_MS)
+                        .remove(KEY_END_ELAPSED)
+                        .apply();
+            }
         }
+    }
+
+    /**
+     * Atomically verifies and clears a running session so foreground UI and background alarm
+     * never double-log or double-alert the same finished timer.
+     */
+    public static boolean consumeRunningSession(@NonNull Context context, int topicId, long expectedEndElapsedMs) {
+        synchronized (FocusTimerHelper.class) {
+            SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+            int savedTopic = prefs.getInt(KEY_TOPIC_ID, -1);
+            boolean isRunning = prefs.getBoolean(KEY_IS_RUNNING, false);
+            long savedEnd = prefs.getLong(KEY_END_ELAPSED, 0L);
+            if (!isRunning || savedTopic != topicId || (expectedEndElapsedMs > 0L && savedEnd != expectedEndElapsedMs)) {
+                return false;
+            }
+            prefs.edit()
+                    .remove(KEY_TOPIC_ID)
+                    .remove(KEY_IS_BREAK)
+                    .remove(KEY_IS_RUNNING)
+                    .remove(KEY_TOTAL_MS)
+                    .remove(KEY_REMAINING_MS)
+                    .remove(KEY_END_ELAPSED)
+                    .apply();
+            return true;
+        }
+    }
+
+    public static void scheduleAlarm(@NonNull Context context, @NonNull TimerState state, @NonNull String topicTitle) {
+        Context appContext = context.getApplicationContext();
+        AlarmManager am = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) {
+            return;
+        }
+        PendingIntent pi = buildAlarmPendingIntent(appContext, state, topicTitle);
+        am.cancel(pi);
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
+            try {
+                am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, state.endElapsedMs, pi);
+                return;
+            } catch (SecurityException ignored) {
+                // Fall back to inexact Doze-aware alarm below
+            }
+        }
+        am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, state.endElapsedMs, pi);
+    }
+
+    public static void cancelAlarm(@NonNull Context context) {
+        Context appContext = context.getApplicationContext();
+        AlarmManager am = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) {
+            return;
+        }
+        Intent intent = new Intent(appContext, FocusTimerReceiver.class);
+        intent.setAction(FocusTimerReceiver.ACTION_FOCUS_TIMER_DONE);
+        PendingIntent pi = PendingIntent.getBroadcast(
+                appContext,
+                ALARM_REQUEST_CODE,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        am.cancel(pi);
+    }
+
+    @NonNull
+    private static PendingIntent buildAlarmPendingIntent(
+            @NonNull Context context,
+            @NonNull TimerState state,
+            @NonNull String topicTitle
+    ) {
+        Intent intent = new Intent(context, FocusTimerReceiver.class);
+        intent.setAction(FocusTimerReceiver.ACTION_FOCUS_TIMER_DONE);
+        intent.putExtra(FocusTimerReceiver.EXTRA_TOPIC_ID, state.topicId);
+        intent.putExtra(FocusTimerReceiver.EXTRA_TOPIC_TITLE, topicTitle);
+        intent.putExtra(FocusTimerReceiver.EXTRA_IS_BREAK, state.isBreak);
+        intent.putExtra(FocusTimerReceiver.EXTRA_TOTAL_MS, state.totalMs);
+        intent.putExtra(FocusTimerReceiver.EXTRA_END_ELAPSED_MS, state.endElapsedMs);
+        return PendingIntent.getBroadcast(
+                context,
+                ALARM_REQUEST_CODE,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
     }
 
     public static final class TimerState {

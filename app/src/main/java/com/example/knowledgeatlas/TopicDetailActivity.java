@@ -25,6 +25,7 @@ import com.example.knowledgeatlas.fragments.NotesFragment;
 import com.example.knowledgeatlas.fragments.OverviewFragment;
 import com.example.knowledgeatlas.fragments.ResourcesFragment;
 import com.example.knowledgeatlas.models.Topic;
+import com.example.knowledgeatlas.receivers.FocusTimerReceiver;
 import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
 import com.example.knowledgeatlas.utils.ExportUtils;
@@ -377,12 +378,21 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
 
         Runnable finishSession = () -> {
             FocusTimerHelper.TimerState s = stateRef[0];
+            FocusTimerHelper.cancelAlarm(this);
+            // Exactly-once guard: skip logging/alerting if the background alarm already handled it
+            if (!FocusTimerHelper.consumeRunningSession(this, topic.id, s.endElapsedMs)) {
+                stateRef[0] = new FocusTimerHelper.TimerState(
+                        topic.id, s.isBreak, false, s.totalMs, s.totalMs, 0L
+                );
+                updateUi.run();
+                return;
+            }
             int minutesToLog = s.isBreak ? 0 : Math.max(1, FocusTimerHelper.elapsedWholeMinutes(s.totalMs, 0L));
-            FocusTimerHelper.clearState(this, topic.id);
             stateRef[0] = new FocusTimerHelper.TimerState(
                     topic.id, s.isBreak, false, s.totalMs, s.totalMs, 0L
             );
             sheet.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            FocusTimerReceiver.playCompletionAlert(this, s.isBreak);
             if (minutesToLog > 0) {
                 logStudyMinutes(topic, minutesToLog, textTotal);
             } else {
@@ -409,6 +419,7 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
 
         chipFocus.setOnClickListener(v -> {
             handler.removeCallbacks(tickRef[0]);
+            FocusTimerHelper.cancelAlarm(this);
             stateRef[0] = new FocusTimerHelper.TimerState(topic.id, false, false, customFocusMs, customFocusMs, 0L);
             FocusTimerHelper.saveState(this, stateRef[0]);
             updateUi.run();
@@ -416,6 +427,7 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
 
         chipBreak.setOnClickListener(v -> {
             handler.removeCallbacks(tickRef[0]);
+            FocusTimerHelper.cancelAlarm(this);
             stateRef[0] = new FocusTimerHelper.TimerState(topic.id, true, false, customBreakMs, customBreakMs, 0L);
             FocusTimerHelper.saveState(this, stateRef[0]);
             updateUi.run();
@@ -426,6 +438,7 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
             if (s.isRunning) {
                 long remaining = Math.max(0L, s.endElapsedMs - SystemClock.elapsedRealtime());
                 stateRef[0] = new FocusTimerHelper.TimerState(topic.id, s.isBreak, false, s.totalMs, remaining, 0L);
+                FocusTimerHelper.cancelAlarm(this);
                 FocusTimerHelper.saveState(this, stateRef[0]);
                 handler.removeCallbacks(tickRef[0]);
             } else {
@@ -433,6 +446,7 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
                 long endElapsed = SystemClock.elapsedRealtime() + remaining;
                 stateRef[0] = new FocusTimerHelper.TimerState(topic.id, s.isBreak, true, s.totalMs, remaining, endElapsed);
                 FocusTimerHelper.saveState(this, stateRef[0]);
+                FocusTimerHelper.scheduleAlarm(this, stateRef[0], topic.title != null ? topic.title : "Focus session");
                 handler.post(tickRef[0]);
             }
             updateUi.run();
@@ -440,6 +454,8 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
 
         btnReset.setOnClickListener(v -> {
             handler.removeCallbacks(tickRef[0]);
+            FocusTimerHelper.cancelAlarm(this);
+            FocusTimerReceiver.stopActiveAlert();
             FocusTimerHelper.TimerState s = stateRef[0];
             stateRef[0] = new FocusTimerHelper.TimerState(topic.id, s.isBreak, false, s.totalMs, s.totalMs, 0L);
             FocusTimerHelper.clearState(this, topic.id);
@@ -453,6 +469,7 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
                     : s.remainingMs;
             int elapsedMins = FocusTimerHelper.elapsedWholeMinutes(s.totalMs, remaining);
             handler.removeCallbacks(tickRef[0]);
+            FocusTimerHelper.cancelAlarm(this);
             FocusTimerHelper.clearState(this, topic.id);
             stateRef[0] = new FocusTimerHelper.TimerState(topic.id, false, false, customFocusMs, customFocusMs, 0L);
             if (elapsedMins >= 1) {

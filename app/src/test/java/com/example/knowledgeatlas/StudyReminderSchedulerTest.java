@@ -35,4 +35,12 @@ public class StudyReminderSchedulerTest {
         assertEquals("12:30 PM", StudyReminderScheduler.formatTimeLabel(12, 30));
         assertEquals("8:00 PM", StudyReminderScheduler.formatTimeLabel(20, 0));
     }
+
+    @Test
+    public void shouldSkipReminder_respectsSettingAndStudyState() {
+        assertEquals(true, StudyReminderScheduler.shouldSkipReminder(true, true));
+        assertEquals(false, StudyReminderScheduler.shouldSkipReminder(true, false));
+        assertEquals(false, StudyReminderScheduler.shouldSkipReminder(false, true));
+        assertEquals(false, StudyReminderScheduler.shouldSkipReminder(false, false));
+    }
 }
