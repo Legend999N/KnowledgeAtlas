@@ -535,7 +535,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void showAboutDialog() {
-        String version = "1.3.0";
+        String version = "2.0.0";
         try {
             PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
             if (info.versionName != null) version = info.versionName;
