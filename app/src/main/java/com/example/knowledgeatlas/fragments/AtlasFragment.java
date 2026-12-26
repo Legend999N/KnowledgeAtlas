@@ -32,20 +32,29 @@ import com.example.knowledgeatlas.utils.StudyTracker;
 import com.example.knowledgeatlas.views.KnowledgeMapView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class AtlasFragment extends Fragment {
 
     private static final String PREF_ATLAS = "atlas_prefs";
     private static final String KEY_MAP_CLEARED_PREFIX = "map_cleared_";
     private static final String KEY_GESTURE_HINT_DISMISSED = "gesture_hint_dismissed";
+    private static final String KEY_LAYOUT_MODE_PREFIX = "layout_mode_";
+    private static final String KEY_COLLAPSED_PREFIX = "collapsed_ids_";
+    private static final int AUTO_COLLAPSE_THRESHOLD = 20;
 
     private KnowledgeMapView mapView;
     private View fabRecenter;
     private View cardHint;
+    private Chip chipLayoutToggle;
+    private Chip chipToggleBranches;
+    private TextView textPriorityLegend;
 
     @Nullable
     @Override
@@ -55,6 +64,47 @@ public class AtlasFragment extends Fragment {
         mapView = view.findViewById(R.id.knowledge_map_view);
         fabRecenter = view.findViewById(R.id.fab_recenter);
         cardHint = view.findViewById(R.id.card_atlas_hint);
+        chipLayoutToggle = view.findViewById(R.id.chip_layout_toggle);
+        chipToggleBranches = view.findViewById(R.id.chip_toggle_branches);
+        textPriorityLegend = view.findViewById(R.id.text_priority_legend);
+
+        String userId = FirebaseAuth.getInstance().getUid();
+        Context context = getContext();
+        if (context != null && userId != null) {
+            SharedPreferences prefs = context.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE);
+            int savedMode = prefs.getInt(KEY_LAYOUT_MODE_PREFIX + userId, KnowledgeMapView.LAYOUT_RADIAL);
+            mapView.setLayoutMode(savedMode);
+        }
+        updateLayoutToggleLabel();
+
+        chipLayoutToggle.setOnClickListener(v -> {
+            int nextMode = mapView.getLayoutMode() == KnowledgeMapView.LAYOUT_RADIAL
+                    ? KnowledgeMapView.LAYOUT_VERTICAL_SPINE
+                    : KnowledgeMapView.LAYOUT_RADIAL;
+            mapView.setLayoutMode(nextMode);
+            updateLayoutToggleLabel();
+            String uid = FirebaseAuth.getInstance().getUid();
+            if (getContext() != null && uid != null) {
+                getContext().getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE)
+                        .edit()
+                        .putInt(KEY_LAYOUT_MODE_PREFIX + uid, nextMode)
+                        .apply();
+            }
+        });
+
+        chipToggleBranches.setOnClickListener(v -> {
+            if (mapView.hasCollapsedBranches()) {
+                mapView.expandAll();
+            } else {
+                mapView.collapseSubBranches();
+            }
+            updateBranchChip();
+        });
+
+        mapView.setOnCollapseChangeListener(collapsedIds -> {
+            persistCollapsedIds(collapsedIds);
+            updateBranchChip();
+        });
 
         mapView.setOnNodeClickListener(topic -> {
             if (getActivity() == null) return;
@@ -130,7 +180,13 @@ public class AtlasFragment extends Fragment {
 
         titleText.setText(topic.title);
         boolean completed = topic.isCompleted || topic.progress >= 100;
-        progressText.setText(completed ? "Completed (100%)" : "Progress: " + topic.progress + "%");
+        String progressLabel = completed ? "Completed (100%)" : "Progress: " + topic.progress + "%";
+        if (topic.priority != null && !Topic.PRIORITY_NONE.equals(topic.priority)) {
+            String pretty = topic.priority.substring(0, 1).toUpperCase(java.util.Locale.ROOT)
+                    + topic.priority.substring(1);
+            progressLabel += " • " + pretty;
+        }
+        progressText.setText(progressLabel);
         btnToggleComplete.setText(completed ? "Mark In Progress" : "Mark Learned");
 
         sheetView.findViewById(R.id.action_open_details).setOnClickListener(v -> {
@@ -366,9 +422,24 @@ public class AtlasFragment extends Fragment {
             }
 
             List<Topic> finalTopics = topics;
+            SharedPreferences prefs = appContext.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE);
+            Set<Integer> restoredCollapsed = loadCollapsedIds(prefs, userId, finalTopics);
+            boolean hasPriority = false;
+            for (Topic t : finalTopics) {
+                if (t.priority != null && !t.priority.isEmpty() && !Topic.PRIORITY_NONE.equals(t.priority)) {
+                    hasPriority = true;
+                    break;
+                }
+            }
+            boolean finalHasPriority = hasPriority;
+
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (mapView != null && isAdded()) {
-                    mapView.setTopics(finalTopics);
+                    mapView.setTopics(finalTopics, restoredCollapsed);
+                    updateBranchChip();
+                    if (textPriorityLegend != null) {
+                        textPriorityLegend.setVisibility(finalHasPriority ? View.VISIBLE : View.GONE);
+                    }
                     if (fabRecenter != null) {
                         fabRecenter.setVisibility(finalTopics.isEmpty() ? View.GONE : View.VISIBLE);
                     }
@@ -378,5 +449,77 @@ public class AtlasFragment extends Fragment {
                 }
             });
         });
+    }
+
+    private void updateLayoutToggleLabel() {
+        if (chipLayoutToggle == null || mapView == null) return;
+        boolean spine = mapView.getLayoutMode() == KnowledgeMapView.LAYOUT_VERTICAL_SPINE;
+        chipLayoutToggle.setText(spine ? "Layout: Roadmap" : "Layout: Radial");
+    }
+
+    private void updateBranchChip() {
+        if (chipToggleBranches == null || mapView == null) return;
+        if (!mapView.hasCollapsibleBranches()) {
+            chipToggleBranches.setVisibility(View.GONE);
+            return;
+        }
+        chipToggleBranches.setVisibility(View.VISIBLE);
+        chipToggleBranches.setText(mapView.hasCollapsedBranches() ? "Expand All" : "Collapse");
+    }
+
+    private void persistCollapsedIds(@NonNull Set<Integer> ids) {
+        Context context = getContext();
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (context == null || userId == null) return;
+        Set<String> encoded = new HashSet<>();
+        for (Integer id : ids) {
+            encoded.add(String.valueOf(id));
+        }
+        context.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE)
+                .edit()
+                .putStringSet(KEY_COLLAPSED_PREFIX + userId, encoded)
+                .apply();
+    }
+
+    @Nullable
+    private Set<Integer> loadCollapsedIds(
+            @NonNull SharedPreferences prefs,
+            @NonNull String userId,
+            @NonNull List<Topic> topics
+    ) {
+        String key = KEY_COLLAPSED_PREFIX + userId;
+        if (prefs.contains(key)) {
+            Set<String> raw = prefs.getStringSet(key, null);
+            Set<Integer> parsed = new HashSet<>();
+            if (raw != null) {
+                for (String s : raw) {
+                    try {
+                        parsed.add(Integer.parseInt(s));
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+            return parsed;
+        }
+        // Auto-collapse deeper branches on first load for large maps (20+ nodes)
+        if (topics.size() >= AUTO_COLLAPSE_THRESHOLD) {
+            Set<Integer> parentIds = new HashSet<>();
+            Set<Integer> rootIds = new HashSet<>();
+            for (Topic t : topics) {
+                if (t.parentTopicId == null) {
+                    rootIds.add(t.id);
+                } else {
+                    parentIds.add(t.parentTopicId);
+                }
+            }
+            Set<Integer> autoCollapsed = new HashSet<>();
+            for (Integer pid : parentIds) {
+                if (!rootIds.contains(pid)) {
+                    autoCollapsed.add(pid);
+                }
+            }
+            return autoCollapsed;
+        }
+        return new HashSet<>();
     }
 }

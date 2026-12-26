@@ -26,17 +26,25 @@ import com.example.knowledgeatlas.models.Topic;
 import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class KnowledgeMapView extends View {
+
+    public static final int LAYOUT_RADIAL = 0;
+    public static final int LAYOUT_VERTICAL_SPINE = 1;
 
     private static final float NODE_RADIUS_ROOT = 112f;
     private static final float NODE_RADIUS_CHILD = 66f;
     private static final float NODE_RADIUS_GRANDCHILD = 48f;
     private static final float RING_OFFSET = 10f;
     private static final float RING_STROKE = 7f;
+    private static final float BADGE_RADIUS = 22f;
 
     private static final float SPRING_K = 0.032f;
     private static final float DAMPING = 0.72f;
@@ -46,11 +54,21 @@ public class KnowledgeMapView extends View {
     private static final float TARGET_DIST = 410f;
     private static final float SETTLE_EPSILON = 0.12f;
 
-    private static final float MIN_SCALE = 0.35f;
+    private static final float SPINE_GAP_X = 360f;
+    private static final float SPINE_SUB_STEP_Y = 205f;
+    private static final float SPINE_GROUP_GAP_Y = 120f;
+    private static final float SPINE_GRANDCHILD_GAP_X = 250f;
+
+    private static final float MIN_SCALE = 0.25f;
     private static final float MAX_SCALE = 3.0f;
     private static final float FOCUS_NODE_SCALE = 1.35f;
     private static final long CAMERA_ANIM_MS = 260L;
     private static final long RIPPLE_ANIM_MS = 220L;
+
+    private static final Comparator<Node> NODE_ORDER = (a, b) -> {
+        int cmp = Integer.compare(a.topic.orderIndex, b.topic.orderIndex);
+        return cmp != 0 ? cmp : Integer.compare(a.topic.id, b.topic.id);
+    };
 
     private Paint nodePaint;
     private Paint haloPaint;
@@ -59,24 +77,36 @@ public class KnowledgeMapView extends View {
     private Paint checkPaint;
     private Paint innerPercentPaint;
     private Paint linePaint;
+    private Paint spineLinePaint;
     private Paint labelBgPaint;
     private Paint labelBorderPaint;
     private TextPaint labelTextPaint;
     private Paint ripplePaint;
+    private Paint badgeBgPaint;
+    private Paint badgeBorderPaint;
+    private Paint badgeTextPaint;
+    private Paint priorityFillPaint;
+    private Paint priorityGlyphPaint;
     private final Path checkPath = new Path();
+    private final Path elbowPath = new Path();
+    private final Path starPath = new Path();
     private final RectF arcBounds = new RectF();
     private final RectF labelBgBounds = new RectF();
 
     private int primaryColor;
     private int onPrimaryColor;
     private int secondaryColor;
+    private int onSecondaryColor;
     private int surfaceColor;
     private int outlineColor;
 
-    private final List<Node> nodes = new ArrayList<>();
+    private final List<Node> allNodes = new ArrayList<>();
+    private final List<Node> visibleNodes = new ArrayList<>();
     private final List<Node> rootNodes = new ArrayList<>();
     private final Map<Integer, Node> nodeMap = new HashMap<>();
+    private final Set<Integer> collapsedIds = new HashSet<>();
 
+    private int layoutMode = LAYOUT_RADIAL;
     private float offsetX = 0f;
     private float offsetY = 0f;
     private float scaleFactor = 1.0f;
@@ -104,6 +134,7 @@ public class KnowledgeMapView extends View {
 
     private OnNodeClickListener onNodeClickListener;
     private OnNodeLongClickListener onNodeLongClickListener;
+    private OnCollapseChangeListener onCollapseChangeListener;
 
     public KnowledgeMapView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
@@ -114,6 +145,7 @@ public class KnowledgeMapView extends View {
         primaryColor = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary, Color.parseColor("#7C3AED"));
         onPrimaryColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimary, Color.WHITE);
         secondaryColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondary, Color.parseColor("#0E7490"));
+        onSecondaryColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondary, Color.WHITE);
         surfaceColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE);
         outlineColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutline, Color.GRAY);
         int textColor = MaterialColors.getColor(this, android.R.attr.textColorPrimary, Color.DKGRAY);
@@ -123,7 +155,7 @@ public class KnowledgeMapView extends View {
         nodePaint.setStyle(Paint.Style.FILL);
 
         haloPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        haloPaint.setColor(ColorUtils.setAlphaComponent(primaryColor, 36));
+        haloPaint.setColor(ColorUtils.setAlphaComponent(primaryColor, 34));
         haloPaint.setStyle(Paint.Style.FILL);
 
         ringTrackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -151,15 +183,23 @@ public class KnowledgeMapView extends View {
 
         linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         linePaint.setColor(ColorUtils.setAlphaComponent(secondaryColor, 155));
+        linePaint.setStyle(Paint.Style.STROKE);
         linePaint.setStrokeWidth(4.5f);
         linePaint.setStrokeCap(Paint.Cap.ROUND);
+        linePaint.setStrokeJoin(Paint.Join.ROUND);
+
+        spineLinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        spineLinePaint.setColor(ColorUtils.setAlphaComponent(primaryColor, 190));
+        spineLinePaint.setStyle(Paint.Style.STROKE);
+        spineLinePaint.setStrokeWidth(9f);
+        spineLinePaint.setStrokeCap(Paint.Cap.ROUND);
 
         labelBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        labelBgPaint.setColor(ColorUtils.setAlphaComponent(surfaceColor, 232));
+        labelBgPaint.setColor(ColorUtils.setAlphaComponent(surfaceColor, 236));
         labelBgPaint.setStyle(Paint.Style.FILL);
 
         labelBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        labelBorderPaint.setColor(ColorUtils.setAlphaComponent(outlineColor, 120));
+        labelBorderPaint.setColor(ColorUtils.setAlphaComponent(outlineColor, 125));
         labelBorderPaint.setStyle(Paint.Style.STROKE);
         labelBorderPaint.setStrokeWidth(2f);
 
@@ -174,17 +214,47 @@ public class KnowledgeMapView extends View {
         ripplePaint.setStyle(Paint.Style.STROKE);
         ripplePaint.setStrokeWidth(5f);
 
+        badgeBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        badgeBgPaint.setColor(surfaceColor);
+        badgeBgPaint.setStyle(Paint.Style.FILL);
+
+        badgeBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        badgeBorderPaint.setColor(primaryColor);
+        badgeBorderPaint.setStyle(Paint.Style.STROKE);
+        badgeBorderPaint.setStrokeWidth(3f);
+
+        badgeTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        badgeTextPaint.setColor(primaryColor);
+        badgeTextPaint.setTextSize(22f);
+        badgeTextPaint.setTextAlign(Paint.Align.CENTER);
+        badgeTextPaint.setFakeBoldText(true);
+
+        priorityFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        priorityFillPaint.setStyle(Paint.Style.FILL);
+
+        priorityGlyphPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        priorityGlyphPaint.setStyle(Paint.Style.FILL);
+
         scaleGestureDetector = new ScaleGestureDetector(getContext(), new ScaleListener());
         gestureDetector = new GestureDetector(getContext(), new MapGestureListener());
         gestureDetector.setIsLongpressEnabled(true);
     }
 
     public void setTopics(@NonNull List<Topic> topics) {
+        setTopics(topics, null);
+    }
+
+    public void setTopics(@NonNull List<Topic> topics, @Nullable Set<Integer> restoredCollapsedIds) {
         Map<Integer, Node> previousPositions = new HashMap<>(nodeMap);
 
-        nodes.clear();
+        allNodes.clear();
         rootNodes.clear();
         nodeMap.clear();
+
+        if (restoredCollapsedIds != null) {
+            collapsedIds.clear();
+            collapsedIds.addAll(restoredCollapsedIds);
+        }
 
         for (Topic topic : topics) {
             Node node = new Node(topic);
@@ -194,14 +264,14 @@ public class KnowledgeMapView extends View {
                 node.y = prev.y;
                 node.hasPosition = prev.hasPosition;
             }
-            nodes.add(node);
+            allNodes.add(node);
             nodeMap.put(topic.id, node);
         }
 
-        for (Node node : nodes) {
+        for (Node node : allNodes) {
             if (node.topic.parentTopicId != null) {
                 Node parent = nodeMap.get(node.topic.parentTopicId);
-                if (parent != null) {
+                if (parent != null && parent != node) {
                     node.parent = parent;
                     parent.children.add(node);
                 }
@@ -211,37 +281,193 @@ public class KnowledgeMapView extends View {
             }
         }
 
-        for (Node node : nodes) {
+        Collections.sort(rootNodes, NODE_ORDER);
+        for (Node node : allNodes) {
+            Collections.sort(node.children, NODE_ORDER);
             float maxLabelWidth = node.parent == null ? 300f : 220f;
             String title = node.topic.title != null ? node.topic.title : "";
             node.displayLabel = TextUtils.ellipsize(title, labelTextPaint, maxLabelWidth, TextUtils.TruncateAt.END).toString();
             node.labelHalfWidth = labelTextPaint.measureText(node.displayLabel) / 2f;
         }
 
+        // Remove stale collapsed IDs that no longer exist
+        collapsedIds.retainAll(nodeMap.keySet());
+        computeSubtreeCounts();
+        rebuildVisibleNodes();
+
         if (getWidth() > 0 && getHeight() > 0) {
-            layoutMissingNodes();
+            applyLayout(false);
         }
         wakeSimulation();
     }
 
-    private void layoutMissingNodes() {
-        if (nodes.isEmpty() || getWidth() == 0 || getHeight() == 0) {
+    private void computeSubtreeCounts() {
+        Set<Integer> active = new HashSet<>();
+        for (Node root : rootNodes) {
+            computeCountRecursive(root, active, 0);
+        }
+    }
+
+    private int computeCountRecursive(@NonNull Node node, @NonNull Set<Integer> active, int depth) {
+        if (!active.add(node.topic.id)) {
+            return 0;
+        }
+        node.depth = depth;
+        int total = 0;
+        for (Node child : node.children) {
+            total += 1 + computeCountRecursive(child, active, depth + 1);
+        }
+        node.totalDescendants = total;
+        active.remove(node.topic.id);
+        return total;
+    }
+
+    private void rebuildVisibleNodes() {
+        visibleNodes.clear();
+        Set<Integer> visited = new HashSet<>();
+        for (Node root : rootNodes) {
+            collectVisible(root, visited);
+        }
+    }
+
+    private void collectVisible(@NonNull Node node, @NonNull Set<Integer> visited) {
+        if (!visited.add(node.topic.id)) {
             return;
         }
+        visibleNodes.add(node);
+        if (!collapsedIds.contains(node.topic.id)) {
+            for (Node child : node.children) {
+                collectVisible(child, visited);
+            }
+        }
+    }
 
+    public void setLayoutMode(int mode) {
+        if (this.layoutMode == mode) {
+            return;
+        }
+        this.layoutMode = mode;
+        hasInitialLayout = false;
+        if (getWidth() > 0 && getHeight() > 0) {
+            applyLayout(true);
+        }
+        wakeSimulation();
+    }
+
+    public int getLayoutMode() {
+        return layoutMode;
+    }
+
+    public Set<Integer> getCollapsedTopicIds() {
+        return new HashSet<>(collapsedIds);
+    }
+
+    public boolean hasCollapsibleBranches() {
+        for (Node node : allNodes) {
+            if (!node.children.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean hasCollapsedBranches() {
+        for (Node node : allNodes) {
+            if (!node.children.isEmpty() && collapsedIds.contains(node.topic.id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void expandAll() {
+        collapsedIds.clear();
+        rebuildVisibleNodes();
+        if (onCollapseChangeListener != null) {
+            onCollapseChangeListener.onCollapseChanged(getCollapsedTopicIds());
+        }
+        applyLayout(true);
+        wakeSimulation();
+    }
+
+    public void collapseSubBranches() {
+        collapsedIds.clear();
+        for (Node node : allNodes) {
+            if (node.depth >= 1 && !node.children.isEmpty()) {
+                collapsedIds.add(node.topic.id);
+            }
+        }
+        // If no depth>=1 branch had children, collapse roots instead
+        if (collapsedIds.isEmpty()) {
+            for (Node root : rootNodes) {
+                if (!root.children.isEmpty()) {
+                    collapsedIds.add(root.topic.id);
+                }
+            }
+        }
+        rebuildVisibleNodes();
+        if (onCollapseChangeListener != null) {
+            onCollapseChangeListener.onCollapseChanged(getCollapsedTopicIds());
+        }
+        applyLayout(true);
+        wakeSimulation();
+    }
+
+    private void toggleBranch(@NonNull Node node) {
+        if (node.children.isEmpty()) {
+            return;
+        }
+        if (!collapsedIds.remove(node.topic.id)) {
+            collapsedIds.add(node.topic.id);
+        }
+        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+        rebuildVisibleNodes();
+        if (onCollapseChangeListener != null) {
+            onCollapseChangeListener.onCollapseChanged(getCollapsedTopicIds());
+        }
+        if (layoutMode == LAYOUT_VERTICAL_SPINE) {
+            layoutVerticalSpine();
+            needsSettling = false;
+            invalidate();
+        } else {
+            layoutMissingRadialNodes();
+            wakeSimulation();
+        }
+    }
+
+    private void applyLayout(boolean animateFit) {
+        if (visibleNodes.isEmpty() || getWidth() == 0 || getHeight() == 0) {
+            return;
+        }
+        if (layoutMode == LAYOUT_VERTICAL_SPINE) {
+            layoutVerticalSpine();
+            needsSettling = false;
+            if (!hasInitialLayout) {
+                fitToViewportImmediate();
+                hasInitialLayout = true;
+            } else if (animateFit) {
+                recenterView();
+            }
+        } else {
+            if (!hasInitialLayout) {
+                layoutAllRadial(getWidth() / 2f, getHeight() / 2f);
+                fitToViewportImmediate();
+                hasInitialLayout = true;
+            } else {
+                layoutMissingRadialNodes();
+                if (animateFit) {
+                    recenterView();
+                }
+            }
+        }
+        invalidate();
+    }
+
+    private void layoutMissingRadialNodes() {
         float cx = getWidth() / 2f;
         float cy = getHeight() / 2f;
-
-        if (!hasInitialLayout) {
-            layoutAllNodes(cx, cy);
-            fitToViewportImmediate();
-            hasInitialLayout = true;
-            return;
-        }
-
-        // Keep existing positions stable; only place newly added nodes near their parent
-        positionRoots(cx, cy);
-        for (Node node : nodes) {
+        positionRootsRadial(cx, cy);
+        for (Node node : visibleNodes) {
             if (node.parent != null && !node.hasPosition) {
                 int idx = node.parent.children.indexOf(node);
                 int count = Math.max(1, node.parent.children.size());
@@ -254,14 +480,14 @@ public class KnowledgeMapView extends View {
         }
     }
 
-    private void layoutAllNodes(float cx, float cy) {
+    private void layoutAllRadial(float cx, float cy) {
         int rootCount = rootNodes.size();
         if (rootCount == 1) {
             Node root = rootNodes.get(0);
             root.x = cx;
             root.y = cy;
             root.hasPosition = true;
-            layoutChildren(root, cx, cy, TARGET_DIST);
+            layoutChildrenRadial(root, cx, cy, TARGET_DIST);
         } else if (rootCount > 1) {
             float radius = Math.min(getWidth(), getHeight()) * 0.34f;
             for (int i = 0; i < rootCount; i++) {
@@ -270,12 +496,12 @@ public class KnowledgeMapView extends View {
                 root.x = cx + (float) Math.cos(angle) * radius;
                 root.y = cy + (float) Math.sin(angle) * radius;
                 root.hasPosition = true;
-                layoutChildren(root, root.x, root.y, TARGET_DIST * 0.7f);
+                layoutChildrenRadial(root, root.x, root.y, TARGET_DIST * 0.7f);
             }
         }
     }
 
-    private void positionRoots(float cx, float cy) {
+    private void positionRootsRadial(float cx, float cy) {
         int count = rootNodes.size();
         if (count == 1) {
             Node root = rootNodes.get(0);
@@ -298,7 +524,10 @@ public class KnowledgeMapView extends View {
         }
     }
 
-    private void layoutChildren(Node parent, float px, float py, float dist) {
+    private void layoutChildrenRadial(Node parent, float px, float py, float dist) {
+        if (collapsedIds.contains(parent.topic.id)) {
+            return;
+        }
         int count = parent.children.size();
         for (int i = 0; i < count; i++) {
             Node child = parent.children.get(i);
@@ -306,15 +535,70 @@ public class KnowledgeMapView extends View {
             child.x = px + (float) Math.cos(angle) * dist;
             child.y = py + (float) Math.sin(angle) * dist;
             child.hasPosition = true;
-            layoutChildren(child, child.x, child.y, dist * 0.62f);
+            layoutChildrenRadial(child, child.x, child.y, dist * 0.62f);
         }
+    }
+
+    private void layoutVerticalSpine() {
+        float cx = getWidth() / 2f;
+        float cursorY = 180f;
+
+        for (Node root : rootNodes) {
+            root.x = cx;
+            root.vx = 0f;
+            root.vy = 0f;
+            root.hasPosition = true;
+
+            if (collapsedIds.contains(root.topic.id) || root.children.isEmpty()) {
+                root.y = cursorY;
+                cursorY += NODE_RADIUS_ROOT * 2f + SPINE_GROUP_GAP_Y;
+                continue;
+            }
+
+            float leftY = cursorY;
+            float rightY = cursorY;
+            for (int i = 0; i < root.children.size(); i++) {
+                Node child = root.children.get(i);
+                int side = (i % 2 == 0) ? -1 : 1;
+                float startY = (side == -1) ? leftY : rightY;
+                float endY = layoutSpineBranch(child, cx + side * SPINE_GAP_X, startY, side);
+                if (side == -1) {
+                    leftY = endY;
+                } else {
+                    rightY = endY;
+                }
+            }
+            float maxBranchY = Math.max(leftY, rightY) - SPINE_SUB_STEP_Y * 0.45f;
+            root.y = (cursorY + maxBranchY) / 2f;
+            cursorY = Math.max(leftY, rightY) + SPINE_GROUP_GAP_Y;
+        }
+    }
+
+    private float layoutSpineBranch(@NonNull Node node, float x, float startY, int side) {
+        node.x = x;
+        node.vx = 0f;
+        node.vy = 0f;
+        node.hasPosition = true;
+
+        if (collapsedIds.contains(node.topic.id) || node.children.isEmpty()) {
+            node.y = startY;
+            return startY + SPINE_SUB_STEP_Y;
+        }
+
+        float childY = startY;
+        for (Node child : node.children) {
+            childY = layoutSpineBranch(child, x + side * SPINE_GRANDCHILD_GAP_X, childY, side);
+        }
+        float center = (startY + (childY - SPINE_SUB_STEP_Y)) / 2f;
+        node.y = center;
+        return childY;
     }
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         if (w > 0 && h > 0) {
-            layoutMissingNodes();
+            applyLayout(false);
             wakeSimulation();
         }
     }
@@ -333,14 +617,14 @@ public class KnowledgeMapView extends View {
     }
 
     private CameraTarget computeFitCamera() {
-        if (nodes.isEmpty() || getWidth() == 0 || getHeight() == 0) {
+        if (visibleNodes.isEmpty() || getWidth() == 0 || getHeight() == 0) {
             return new CameraTarget(0f, 0f, 1.0f);
         }
         float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
         float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
-        for (Node node : nodes) {
-            float halfW = Math.max(getBaseRadius(node) + RING_OFFSET + 20f, node.labelHalfWidth + 24f);
-            float padTop = getBaseRadius(node) + RING_OFFSET + 24f;
+        for (Node node : visibleNodes) {
+            float halfW = Math.max(getBaseRadius(node) + RING_OFFSET + 28f, node.labelHalfWidth + 24f);
+            float padTop = getBaseRadius(node) + RING_OFFSET + 32f;
             float padBottom = getBaseRadius(node) + RING_OFFSET + 78f;
             minX = Math.min(minX, node.x - halfW);
             maxX = Math.max(maxX, node.x + halfW);
@@ -351,7 +635,7 @@ public class KnowledgeMapView extends View {
         float contentW = Math.max(1f, maxX - minX);
         float contentH = Math.max(1f, maxY - minY);
         float viewW = getWidth() * 0.9f;
-        float viewH = getHeight() * 0.85f;
+        float viewH = getHeight() * 0.84f;
         float targetScale = Math.max(MIN_SCALE, Math.min(1.05f, Math.min(viewW / contentW, viewH / contentH)));
         float contentCenterX = (minX + maxX) / 2f;
         float contentCenterY = (minY + maxY) / 2f;
@@ -410,7 +694,9 @@ public class KnowledgeMapView extends View {
     }
 
     private void wakeSimulation() {
-        needsSettling = true;
+        if (layoutMode == LAYOUT_RADIAL) {
+            needsSettling = true;
+        }
         lastFrameMs = SystemClock.uptimeMillis();
         postInvalidateOnAnimation();
     }
@@ -442,7 +728,7 @@ public class KnowledgeMapView extends View {
             }
         }
 
-        if (needsSettling || draggedNode != null) {
+        if (layoutMode == LAYOUT_RADIAL && (needsSettling || draggedNode != null)) {
             boolean moving = updatePhysics(dt * 60f);
             needsSettling = moving;
             if (moving || draggedNode != null) {
@@ -466,17 +752,34 @@ public class KnowledgeMapView extends View {
         canvas.scale(scaleFactor, scaleFactor);
 
         // Edges
-        for (int i = 0; i < nodes.size(); i++) {
-            Node node = nodes.get(i);
-            if (node.parent != null) {
-                canvas.drawLine(node.parent.x, node.parent.y, node.x, node.y, linePaint);
+        if (layoutMode == LAYOUT_VERTICAL_SPINE) {
+            for (int i = 0; i < rootNodes.size() - 1; i++) {
+                Node a = rootNodes.get(i);
+                Node b = rootNodes.get(i + 1);
+                canvas.drawLine(a.x, a.y, b.x, b.y, spineLinePaint);
+            }
+            for (int i = 0; i < visibleNodes.size(); i++) {
+                Node node = visibleNodes.get(i);
+                if (node.parent != null) {
+                    elbowPath.reset();
+                    elbowPath.moveTo(node.parent.x, node.parent.y);
+                    float midX = (node.parent.x + node.x) / 2f;
+                    elbowPath.cubicTo(midX, node.parent.y, midX, node.y, node.x, node.y);
+                    canvas.drawPath(elbowPath, linePaint);
+                }
+            }
+        } else {
+            for (int i = 0; i < visibleNodes.size(); i++) {
+                Node node = visibleNodes.get(i);
+                if (node.parent != null) {
+                    canvas.drawLine(node.parent.x, node.parent.y, node.x, node.y, linePaint);
+                }
             }
         }
 
         // Nodes
-        for (int i = 0; i < nodes.size(); i++) {
-            Node node = nodes.get(i);
-            drawNode(canvas, node, rippleT);
+        for (int i = 0; i < visibleNodes.size(); i++) {
+            drawNode(canvas, visibleNodes.get(i), rippleT);
         }
 
         canvas.restore();
@@ -493,7 +796,7 @@ public class KnowledgeMapView extends View {
         int progress = Math.max(0, Math.min(100, node.topic.progress));
         boolean completed = node.topic.isCompleted || progress >= 100;
 
-        // Soft halo (GPU-accelerated, zero software shadow blur)
+        // Soft GPU halo
         canvas.drawCircle(node.x, node.y, ringRadius + 8f, haloPaint);
 
         // Selection ripple
@@ -531,6 +834,25 @@ public class KnowledgeMapView extends View {
             canvas.drawCircle(node.x, node.y, 10f, checkPaint);
         }
 
+        // Top-left priority badge (shape + color, color-blind safe)
+        drawPriorityBadge(canvas, node, ringRadius);
+
+        // Top-right collapse/expand badge for branches
+        if (!node.children.isEmpty()) {
+            boolean isCollapsed = collapsedIds.contains(node.topic.id);
+            float bx = node.x + ringRadius * 0.72f;
+            float by = node.y - ringRadius * 0.72f;
+            float badgeR = isCollapsed ? BADGE_RADIUS + 4f : BADGE_RADIUS;
+            canvas.drawCircle(bx, by, badgeR, badgeBgPaint);
+            badgeBorderPaint.setColor(isCollapsed ? secondaryColor : primaryColor);
+            canvas.drawCircle(bx, by, badgeR, badgeBorderPaint);
+            badgeTextPaint.setColor(isCollapsed ? secondaryColor : primaryColor);
+            String badgeLabel = isCollapsed ? "+" + node.totalDescendants : "−";
+            badgeTextPaint.setTextSize(badgeLabel.length() >= 3 ? 17f : 22f);
+            float offset = (badgeTextPaint.descent() + badgeTextPaint.ascent()) / 2f;
+            canvas.drawText(badgeLabel, bx, by - offset, badgeTextPaint);
+        }
+
         // Crisp label pill below node
         if (!node.displayLabel.isEmpty()) {
             float labelY = node.y + ringRadius + 40f;
@@ -549,28 +871,73 @@ public class KnowledgeMapView extends View {
         }
     }
 
+    private void drawPriorityBadge(@NonNull Canvas canvas, @NonNull Node node, float ringRadius) {
+        String p = node.topic.priority;
+        if (p == null || p.isEmpty() || Topic.PRIORITY_NONE.equals(p)) {
+            return;
+        }
+        float px = node.x - ringRadius * 0.72f;
+        float py = node.y - ringRadius * 0.72f;
+        float r = 18f;
+
+        if (Topic.PRIORITY_RECOMMENDED.equals(p)) {
+            priorityFillPaint.setColor(primaryColor);
+            canvas.drawCircle(px, py, r, priorityFillPaint);
+            // Tiny 4-point star glyph
+            starPath.reset();
+            float s = 9.5f;
+            float w = 3.2f;
+            starPath.moveTo(px, py - s);
+            starPath.lineTo(px + w, py - w);
+            starPath.lineTo(px + s, py);
+            starPath.lineTo(px + w, py + w);
+            starPath.lineTo(px, py + s);
+            starPath.lineTo(px - w, py + w);
+            starPath.lineTo(px - s, py);
+            starPath.lineTo(px - w, py - w);
+            starPath.close();
+            priorityGlyphPaint.setColor(onPrimaryColor);
+            canvas.drawPath(starPath, priorityGlyphPaint);
+        } else if (Topic.PRIORITY_ALTERNATIVE.equals(p)) {
+            priorityFillPaint.setColor(secondaryColor);
+            canvas.drawCircle(px, py, r, priorityFillPaint);
+            // Tiny diamond glyph
+            starPath.reset();
+            float d = 8.5f;
+            starPath.moveTo(px, py - d);
+            starPath.lineTo(px + d, py);
+            starPath.lineTo(px, py + d);
+            starPath.lineTo(px - d, py);
+            starPath.close();
+            priorityGlyphPaint.setColor(onSecondaryColor);
+            canvas.drawPath(starPath, priorityGlyphPaint);
+        } else if (Topic.PRIORITY_OPTIONAL.equals(p)) {
+            canvas.drawCircle(px, py, r, badgeBgPaint);
+            badgeBorderPaint.setColor(outlineColor);
+            canvas.drawCircle(px, py, r, badgeBorderPaint);
+        }
+    }
+
     private boolean updatePhysics(float step) {
-        if (nodes.isEmpty() || getWidth() == 0 || getHeight() == 0) {
+        if (visibleNodes.isEmpty() || getWidth() == 0 || getHeight() == 0) {
             return false;
         }
         float cx = getWidth() / 2f;
         float cy = getHeight() / 2f;
-        int n = nodes.size();
+        int n = visibleNodes.size();
 
         for (int i = 0; i < n; i++) {
-            Node nodeA = nodes.get(i);
+            Node nodeA = visibleNodes.get(i);
             if (nodeA.parent == null) {
                 continue;
             }
 
-            // Gentle pull toward canvas center
             nodeA.vx += (cx - nodeA.x) * CENTER_PULL_K * step;
             nodeA.vy += (cy - nodeA.y) * CENTER_PULL_K * step;
 
-            // Node repulsion
             for (int j = 0; j < n; j++) {
                 if (i == j) continue;
-                Node nodeB = nodes.get(j);
+                Node nodeB = visibleNodes.get(j);
                 float dx = nodeA.x - nodeB.x;
                 float dy = nodeA.y - nodeB.y;
                 float distSq = dx * dx + dy * dy;
@@ -588,7 +955,6 @@ public class KnowledgeMapView extends View {
                 }
             }
 
-            // Spring to parent
             float dx = nodeA.parent.x - nodeA.x;
             float dy = nodeA.parent.y - nodeA.y;
             float dist = (float) Math.sqrt(dx * dx + dy * dy);
@@ -600,12 +966,12 @@ public class KnowledgeMapView extends View {
             }
         }
 
-        positionRoots(cx, cy);
+        positionRootsRadial(cx, cy);
 
         float damp = (float) Math.pow(DAMPING, step);
         float maxSpeed = 0f;
         for (int i = 0; i < n; i++) {
-            Node node = nodes.get(i);
+            Node node = visibleNodes.get(i);
             if (node.parent == null || node == draggedNode) {
                 continue;
             }
@@ -635,9 +1001,17 @@ public class KnowledgeMapView extends View {
                 cameraAnimating = false;
                 lastTouchX = x;
                 lastTouchY = y;
+                Node badgeHit = findCollapseBadgeAtScreen(x, y);
+                if (badgeHit != null) {
+                    pressedNode = null;
+                    draggedNode = null;
+                    isMapDragging = false;
+                    break;
+                }
                 pressedNode = findNodeAtScreen(x, y);
-                // Prevent dragging root nodes while allowing taps, double-taps, and long-press
-                draggedNode = (pressedNode != null && pressedNode.parent != null) ? pressedNode : null;
+                draggedNode = (layoutMode == LAYOUT_RADIAL && pressedNode != null && pressedNode.parent != null)
+                        ? pressedNode
+                        : null;
                 isMapDragging = (draggedNode == null);
                 invalidate();
                 break;
@@ -694,6 +1068,12 @@ public class KnowledgeMapView extends View {
 
         @Override
         public boolean onSingleTapConfirmed(@NonNull MotionEvent e) {
+            Node badgeTarget = findCollapseBadgeAtScreen(e.getX(), e.getY());
+            if (badgeTarget != null) {
+                toggleBranch(badgeTarget);
+                performClick();
+                return true;
+            }
             Node target = findNodeAtScreen(e.getX(), e.getY());
             if (target != null) {
                 triggerRipple(target);
@@ -709,6 +1089,9 @@ public class KnowledgeMapView extends View {
 
         @Override
         public boolean onDoubleTap(@NonNull MotionEvent e) {
+            if (findCollapseBadgeAtScreen(e.getX(), e.getY()) != null) {
+                return true;
+            }
             Node target = findNodeAtScreen(e.getX(), e.getY());
             if (target != null) {
                 triggerRipple(target);
@@ -759,14 +1142,14 @@ public class KnowledgeMapView extends View {
         if (getWidth() == 0 || getHeight() == 0) {
             return;
         }
-        if (nodes.isEmpty()) {
+        if (visibleNodes.isEmpty()) {
             offsetX = 0f;
             offsetY = 0f;
             return;
         }
         float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
         float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
-        for (Node node : nodes) {
+        for (Node node : visibleNodes) {
             float pad = getBaseRadius(node);
             minX = Math.min(minX, node.x - pad);
             maxX = Math.max(maxX, node.x + pad);
@@ -799,14 +1182,36 @@ public class KnowledgeMapView extends View {
     }
 
     @Nullable
+    private Node findCollapseBadgeAtScreen(float screenX, float screenY) {
+        float worldX = (screenX - offsetX) / scaleFactor;
+        float worldY = (screenY - offsetY) / scaleFactor;
+        for (int i = visibleNodes.size() - 1; i >= 0; i--) {
+            Node node = visibleNodes.get(i);
+            if (node.children.isEmpty()) {
+                continue;
+            }
+            float ringRadius = getBaseRadius(node) + RING_OFFSET;
+            float bx = node.x + ringRadius * 0.72f;
+            float by = node.y - ringRadius * 0.72f;
+            float hitR = BADGE_RADIUS + 20f;
+            float dx = worldX - bx;
+            float dy = worldY - by;
+            if (dx * dx + dy * dy <= hitR * hitR) {
+                return node;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
     private Node findNodeAtScreen(float screenX, float screenY) {
         float worldX = (screenX - offsetX) / scaleFactor;
         float worldY = (screenY - offsetY) / scaleFactor;
-        for (int i = nodes.size() - 1; i >= 0; i--) {
-            Node node = nodes.get(i);
+        for (int i = visibleNodes.size() - 1; i >= 0; i--) {
+            Node node = visibleNodes.get(i);
             float dx = worldX - node.x;
             float dy = worldY - node.y;
-            float hitRadius = (getBaseRadius(node) + RING_OFFSET) * 1.35f;
+            float hitRadius = (getBaseRadius(node) + RING_OFFSET) * 1.3f;
             if (dx * dx + dy * dy <= hitRadius * hitRadius) {
                 return node;
             }
@@ -827,6 +1232,10 @@ public class KnowledgeMapView extends View {
         this.onNodeLongClickListener = listener;
     }
 
+    public void setOnCollapseChangeListener(@Nullable OnCollapseChangeListener listener) {
+        this.onCollapseChangeListener = listener;
+    }
+
     public interface OnNodeClickListener {
         void onNodeClick(Topic topic);
     }
@@ -835,9 +1244,15 @@ public class KnowledgeMapView extends View {
         void onNodeLongClick(Topic topic);
     }
 
+    public interface OnCollapseChangeListener {
+        void onCollapseChanged(Set<Integer> collapsedIds);
+    }
+
     public static class Node {
         public Topic topic;
         public float x, y, vx, vy;
+        public int depth = 0;
+        public int totalDescendants = 0;
         public boolean hasPosition = false;
         public String displayLabel = "";
         public float labelHalfWidth = 0f;

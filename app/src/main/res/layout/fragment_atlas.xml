@@ -9,20 +9,65 @@
         android:id="@+id/text_atlas_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_margin="@dimen/space_md"
+        android:layout_marginStart="@dimen/space_md"
+        android:layout_marginTop="@dimen/space_md"
         android:text="Knowledge Atlas"
         android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Headline"
         android:textColor="?attr/colorPrimary"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <HorizontalScrollView
+        android:id="@+id/scroll_atlas_controls"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xs"
+        android:clipToPadding="false"
+        android:paddingHorizontal="@dimen/space_md"
+        android:scrollbars="none"
+        app:layout_constraintTop_toBottomOf="@id/text_atlas_title">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_layout_toggle"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_sm"
+                android:text="Layout: Radial" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_toggle_branches"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_sm"
+                android:text="Collapse"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/text_priority_legend"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="@dimen/space_xs"
+                android:paddingEnd="@dimen/space_sm"
+                android:text="★ Rec   ◆ Alt   ○ Opt"
+                android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption"
+                android:visibility="gone" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
     <com.example.knowledgeatlas.views.KnowledgeMapView
         android:id="@+id/knowledge_map_view"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="@dimen/space_sm"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/text_atlas_title" />
+        app:layout_constraintTop_toBottomOf="@id/scroll_atlas_controls" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/card_atlas_hint"
@@ -54,7 +99,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:paddingVertical="@dimen/space_sm"
-                android:text="Tap to open • Hold for actions • Double-tap to focus"
+                android:text="Tap to open • Hold for actions • Tap −/+ to fold branches"
                 android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
 
             <ImageButton

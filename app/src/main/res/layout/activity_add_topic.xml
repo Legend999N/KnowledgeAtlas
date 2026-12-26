@@ -176,14 +176,71 @@
             app:layout_constraintTop_toBottomOf="@id/text_parent_label" />
 
         <TextView
+            android:id="@+id/text_priority_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
+            android:text="Roadmap Priority (Optional)"
+            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.SectionLabel"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/spinner_parent" />
+
+        <HorizontalScrollView
+            android:id="@+id/scroll_priority_chips"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xs"
+            android:scrollbars="none"
+            app:layout_constraintTop_toBottomOf="@id/text_priority_label">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chip_group_priority"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_priority_none"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="None" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_priority_recommended"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="★ Recommended" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_priority_alternative"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="◆ Alternative" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_priority_optional"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="○ Optional" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
+
+        <TextView
             android:id="@+id/text_progress_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="@dimen/space_md"
             android:text="Progress: 0%"
             android:textColor="?android:attr/textColorSecondary"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/spinner_parent" />
+            app:layout_constraintTop_toBottomOf="@id/scroll_priority_chips" />
 
         <com.google.android.material.slider.Slider
             android:id="@+id/slider_progress"

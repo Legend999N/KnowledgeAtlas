@@ -41,6 +41,7 @@ public class AddTopicActivity extends AppCompatActivity {
     private Slider sliderProgress;
     private TextView textProgressLabel, textAttachmentsEmpty, textHeaderTitle;
     private ChipGroup chipGroupAttachments;
+    private ChipGroup chipGroupPriority;
     private List<Topic> allTopics = new ArrayList<>();
     private List<Topic> parentCandidates = new ArrayList<>();
     private Set<Integer> excludedParentIds = new HashSet<>();
@@ -86,6 +87,7 @@ public class AddTopicActivity extends AppCompatActivity {
         textProgressLabel = findViewById(R.id.text_progress_label);
         textAttachmentsEmpty = findViewById(R.id.text_attachments_empty);
         chipGroupAttachments = findViewById(R.id.chip_group_attachments);
+        chipGroupPriority = findViewById(R.id.chip_group_priority);
         MaterialButton saveButton = findViewById(R.id.button_save);
         MaterialButton attachButton = findViewById(R.id.button_add_attachment);
 
@@ -216,6 +218,7 @@ public class AddTopicActivity extends AppCompatActivity {
                     attachedFiles.clear();
                     attachedFiles.addAll(loadedFiles);
                     updateAttachmentsUI();
+                    selectPriorityChip(editTopic.priority);
                 });
             }
         });
@@ -325,6 +328,7 @@ public class AddTopicActivity extends AppCompatActivity {
 
         int progressValue = (int) sliderProgress.getValue();
         String encodedLocalFiles = AttachmentUtils.encodeLocalFiles(attachedFiles);
+        String selectedPriority = getSelectedPriority();
         List<String> retainedSnapshot = new ArrayList<>(attachedFiles);
         List<String> removedSnapshot = new ArrayList<>(removedPaths);
 
@@ -340,12 +344,14 @@ public class AddTopicActivity extends AppCompatActivity {
                 editTopic.progress = progressValue;
                 editTopic.isCompleted = (progressValue == 100);
                 editTopic.localFiles = encodedLocalFiles;
+                editTopic.priority = selectedPriority;
                 db.topicDao().updateTopic(editTopic);
             } else {
                 Topic newTopic = new Topic(title, desc, notes, resources, 1, finalSelectedParentId, userId);
                 newTopic.progress = progressValue;
                 newTopic.isCompleted = (progressValue == 100);
                 newTopic.localFiles = encodedLocalFiles;
+                newTopic.priority = selectedPriority;
                 db.topicDao().insertTopic(newTopic);
             }
             if (!removedSnapshot.isEmpty()) {
@@ -369,6 +375,28 @@ public class AddTopicActivity extends AppCompatActivity {
                 }
             });
         });
+    }
+
+    private void selectPriorityChip(String priority) {
+        if (chipGroupPriority == null) return;
+        if (Topic.PRIORITY_RECOMMENDED.equals(priority)) {
+            chipGroupPriority.check(R.id.chip_priority_recommended);
+        } else if (Topic.PRIORITY_ALTERNATIVE.equals(priority)) {
+            chipGroupPriority.check(R.id.chip_priority_alternative);
+        } else if (Topic.PRIORITY_OPTIONAL.equals(priority)) {
+            chipGroupPriority.check(R.id.chip_priority_optional);
+        } else {
+            chipGroupPriority.check(R.id.chip_priority_none);
+        }
+    }
+
+    private String getSelectedPriority() {
+        if (chipGroupPriority == null) return Topic.PRIORITY_NONE;
+        int checkedId = chipGroupPriority.getCheckedChipId();
+        if (checkedId == R.id.chip_priority_recommended) return Topic.PRIORITY_RECOMMENDED;
+        if (checkedId == R.id.chip_priority_alternative) return Topic.PRIORITY_ALTERNATIVE;
+        if (checkedId == R.id.chip_priority_optional) return Topic.PRIORITY_OPTIONAL;
+        return Topic.PRIORITY_NONE;
     }
 
     @Override
