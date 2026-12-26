@@ -343,6 +343,13 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
         textTopic.setText(topic.title);
         textTotal.setText("Total focused on this topic: " + topic.studyMinutes + " min");
 
+        int customFocusMin = FocusTimerHelper.getFocusMinutes(this);
+        int customBreakMin = FocusTimerHelper.getBreakMinutes(this);
+        long customFocusMs = FocusTimerHelper.getFocusDurationMs(this);
+        long customBreakMs = FocusTimerHelper.getBreakDurationMs(this);
+        chipFocus.setText("Focus " + customFocusMin + "m");
+        chipBreak.setText("Break " + customBreakMin + "m");
+
         FocusTimerHelper.TimerState[] stateRef = new FocusTimerHelper.TimerState[]{
                 FocusTimerHelper.loadState(this, topic.id)
         };
@@ -402,16 +409,14 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
 
         chipFocus.setOnClickListener(v -> {
             handler.removeCallbacks(tickRef[0]);
-            long total = FocusTimerHelper.FOCUS_DURATION_MS;
-            stateRef[0] = new FocusTimerHelper.TimerState(topic.id, false, false, total, total, 0L);
+            stateRef[0] = new FocusTimerHelper.TimerState(topic.id, false, false, customFocusMs, customFocusMs, 0L);
             FocusTimerHelper.saveState(this, stateRef[0]);
             updateUi.run();
         });
 
         chipBreak.setOnClickListener(v -> {
             handler.removeCallbacks(tickRef[0]);
-            long total = FocusTimerHelper.BREAK_DURATION_MS;
-            stateRef[0] = new FocusTimerHelper.TimerState(topic.id, true, false, total, total, 0L);
+            stateRef[0] = new FocusTimerHelper.TimerState(topic.id, true, false, customBreakMs, customBreakMs, 0L);
             FocusTimerHelper.saveState(this, stateRef[0]);
             updateUi.run();
         });
@@ -449,7 +454,7 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
             int elapsedMins = FocusTimerHelper.elapsedWholeMinutes(s.totalMs, remaining);
             handler.removeCallbacks(tickRef[0]);
             FocusTimerHelper.clearState(this, topic.id);
-            stateRef[0] = new FocusTimerHelper.TimerState(topic.id, false, false, FocusTimerHelper.FOCUS_DURATION_MS, FocusTimerHelper.FOCUS_DURATION_MS, 0L);
+            stateRef[0] = new FocusTimerHelper.TimerState(topic.id, false, false, customFocusMs, customFocusMs, 0L);
             if (elapsedMins >= 1) {
                 logStudyMinutes(topic, elapsedMins, textTotal);
             }

@@ -24,8 +24,38 @@ public final class FocusTimerHelper {
     private static final String KEY_END_ELAPSED = "end_elapsed_ms";
     private static final String KEY_REMAINING_MS = "remaining_ms";
     private static final String KEY_TOTAL_MS = "total_ms";
+    private static final String KEY_FOCUS_MINUTES = "custom_focus_minutes";
+    private static final String KEY_BREAK_MINUTES = "custom_break_minutes";
+    public static final int DEFAULT_FOCUS_MINUTES = 25;
+    public static final int DEFAULT_BREAK_MINUTES = 5;
 
     private FocusTimerHelper() {}
+
+    public static int getFocusMinutes(@NonNull Context context) {
+        return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                .getInt(KEY_FOCUS_MINUTES, DEFAULT_FOCUS_MINUTES);
+    }
+
+    public static int getBreakMinutes(@NonNull Context context) {
+        return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                .getInt(KEY_BREAK_MINUTES, DEFAULT_BREAK_MINUTES);
+    }
+
+    public static void setCustomDurations(@NonNull Context context, int focusMinutes, int breakMinutes) {
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putInt(KEY_FOCUS_MINUTES, Math.max(5, Math.min(120, focusMinutes)))
+                .putInt(KEY_BREAK_MINUTES, Math.max(1, Math.min(30, breakMinutes)))
+                .apply();
+    }
+
+    public static long getFocusDurationMs(@NonNull Context context) {
+        return getFocusMinutes(context) * 60L * 1000L;
+    }
+
+    public static long getBreakDurationMs(@NonNull Context context) {
+        return getBreakMinutes(context) * 60L * 1000L;
+    }
 
     public static long durationForMode(boolean isBreak) {
         return isBreak ? BREAK_DURATION_MS : FOCUS_DURATION_MS;
@@ -55,11 +85,13 @@ public final class FocusTimerHelper {
     public static TimerState loadState(@NonNull Context context, int topicId) {
         SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         int savedTopicId = prefs.getInt(KEY_TOPIC_ID, -1);
+        long defaultFocus = getFocusDurationMs(context);
         if (savedTopicId != topicId) {
-            return new TimerState(topicId, false, false, FOCUS_DURATION_MS, FOCUS_DURATION_MS, 0L);
+            return new TimerState(topicId, false, false, defaultFocus, defaultFocus, 0L);
         }
         boolean isBreak = prefs.getBoolean(KEY_IS_BREAK, false);
-        long totalMs = prefs.getLong(KEY_TOTAL_MS, durationForMode(isBreak));
+        long fallbackTotal = isBreak ? getBreakDurationMs(context) : defaultFocus;
+        long totalMs = prefs.getLong(KEY_TOTAL_MS, fallbackTotal);
         boolean isRunning = prefs.getBoolean(KEY_IS_RUNNING, false);
         long endElapsed = prefs.getLong(KEY_END_ELAPSED, 0L);
         long savedRemaining = prefs.getLong(KEY_REMAINING_MS, totalMs);
