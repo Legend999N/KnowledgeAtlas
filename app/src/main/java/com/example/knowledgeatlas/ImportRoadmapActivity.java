@@ -2,8 +2,10 @@ package com.example.knowledgeatlas;
 
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -26,6 +28,7 @@ import com.example.knowledgeatlas.models.RoadmapNode;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.RoadmapJsonUtils;
+import com.example.knowledgeatlas.utils.RoadmapPdfParser;
 import com.example.knowledgeatlas.utils.ThemeUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
@@ -52,7 +55,8 @@ public class ImportRoadmapActivity extends AppCompatActivity {
             "roadmaps/android.json",
             "roadmaps/dsa.json"
     };
-    private static final int MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024; // 2 MB safety cap
+    private static final int MAX_IMPORT_JSON_BYTES = 2 * 1024 * 1024; // 2 MB JSON cap
+    private static final int MAX_IMPORT_PDF_BYTES = 12 * 1024 * 1024; // 12 MB PDF cap
 
     private View scrollPicker;
     private LinearLayout containerTemplates;
@@ -120,7 +124,7 @@ public class ImportRoadmapActivity extends AppCompatActivity {
         recyclerPreview.setAdapter(adapter);
 
         findViewById(R.id.button_pick_roadmap_file).setOnClickListener(v ->
-                openDocumentLauncher.launch(new String[]{"application/json", "text/plain", "*/*"}));
+                openDocumentLauncher.launch(new String[]{"application/pdf", "application/json", "text/plain", "*/*"}));
 
         findViewById(R.id.chip_preview_expand_all).setOnClickListener(v -> {
             if (activeDocument == null) return;
@@ -198,8 +202,23 @@ public class ImportRoadmapActivity extends AppCompatActivity {
     private void loadDocumentFromUri(@NonNull Uri uri) {
         AppExecutors.getInstance().diskIO().execute(() -> {
             try {
-                String json = readUriText(uri);
-                RoadmapNode.RoadmapDocument doc = RoadmapJsonUtils.parseRoadmap(json);
+                byte[] bytes = readUriBytes(uri, MAX_IMPORT_PDF_BYTES);
+                String mime = getContentResolver().getType(uri);
+                String displayName = queryDisplayName(uri);
+                boolean isPdf = RoadmapPdfParser.isPdfBytes(bytes)
+                        || "application/pdf".equalsIgnoreCase(mime)
+                        || (displayName != null && displayName.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf"));
+
+                RoadmapNode.RoadmapDocument doc;
+                if (isPdf) {
+                    doc = RoadmapPdfParser.parsePdf(bytes, displayName);
+                } else {
+                    if (bytes.length > MAX_IMPORT_JSON_BYTES) {
+                        throw new IOException("JSON file is too large (max 2 MB).");
+                    }
+                    String json = new String(bytes, StandardCharsets.UTF_8);
+                    doc = RoadmapJsonUtils.parseRoadmap(json);
+                }
                 preparePreview(doc);
             } catch (IOException | RoadmapJsonUtils.RoadmapFormatException e) {
                 showError(e.getMessage() != null ? e.getMessage() : "Could not read roadmap file.");
@@ -412,32 +431,47 @@ public class ImportRoadmapActivity extends AppCompatActivity {
 
     private String readAssetText(@NonNull String path) throws IOException {
         try (InputStream is = getAssets().open(path)) {
-            return readStreamUtf8(is);
+            return new String(readStreamBytes(is, MAX_IMPORT_JSON_BYTES), StandardCharsets.UTF_8);
         }
     }
 
-    private String readUriText(@NonNull Uri uri) throws IOException {
+    private byte[] readUriBytes(@NonNull Uri uri, int maxBytes) throws IOException {
         try (InputStream is = getContentResolver().openInputStream(uri)) {
             if (is == null) {
                 throw new IOException("Unable to open selected file.");
             }
-            return readStreamUtf8(is);
+            return readStreamBytes(is, maxBytes);
         }
     }
 
-    private static String readStreamUtf8(@NonNull InputStream is) throws IOException {
+    private static byte[] readStreamBytes(@NonNull InputStream is, int maxBytes) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buf = new byte[4096];
+        byte[] buf = new byte[8192];
         int total = 0;
         int read;
         while ((read = is.read(buf)) != -1) {
             total += read;
-            if (total > MAX_IMPORT_FILE_BYTES) {
-                throw new IOException("File is too large (max 2 MB).");
+            if (total > maxBytes) {
+                throw new IOException("File is too large (max " + (maxBytes / (1024 * 1024)) + " MB).");
             }
             out.write(buf, 0, read);
         }
-        return out.toString(StandardCharsets.UTF_8.name());
+        return out.toByteArray();
+    }
+
+    @Nullable
+    private String queryDisplayName(@NonNull Uri uri) {
+        try (Cursor cursor = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0) {
+                    return cursor.getString(idx);
+                }
+            }
+        } catch (Exception ignored) {
+            // Fall through to null
+        }
+        return uri.getLastPathSegment();
     }
 
     private void showError(@NonNull String message) {

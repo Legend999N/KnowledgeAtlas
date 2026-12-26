@@ -60,7 +60,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_xs"
-                        android:text="Open any .atlas.json or .json roadmap file to review and customize its topics before importing."
+                        android:text="Upload any roadmap.sh PDF directly (parsed offline on-device with priorities &amp; hierarchy) or open an .atlas.json / .json file."
                         android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
 
                     <com.google.android.material.button.MaterialButton
@@ -69,7 +69,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_md"
                         android:minHeight="@dimen/min_touch_target"
-                        android:text="Choose .atlas.json / .json File"
+                        android:text="Choose PDF / .atlas.json File"
                         app:cornerRadius="@dimen/radius_md" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

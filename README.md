@@ -15,7 +15,8 @@ Opening the app after splash lands directly on the map, powered by a custom GPU-
 - **Smooth camera & gestures:** `deltaTime`-scaled physics that sleeps when settled, focal-point pinch zoom, double-tap to focus/fit, **Recenter** button, dismissible gesture hint, and long-press quick-action sheets.
 
 ### Roadmap Import, Export & Sharing
-- **Starter templates & `.atlas.json` import:** Import offline bundled templates (*Backend Developer* modeled after the `roadmap.sh` Backend structure, *Frontend Developer*, *Android Developer*, *Data Structures & Algorithms*) or any `.atlas.json` / `.json` file via `OpenDocument`.
+- **Direct `roadmap.sh` PDF conversion (offline, on-device):** Upload any vector PDF downloaded from `roadmap.sh` via `OpenDocument` — parses PDF streams, `ToUnicode` CMaps, color-coded section/subtopic boxes, priority badges (purple/green/grey), group containers, and connector paths directly on-device with zero external libraries or API keys. Falls back to font-size heading extraction for regular text PDFs.
+- **Starter templates & `.atlas.json` import:** Also import offline bundled templates (*Backend Developer*, *Frontend Developer*, *Android Developer*, *Data Structures & Algorithms*) or any `.atlas.json` / `.json` file.
 - **Editable preview tree:** Expand/collapse branches, check/uncheck subtrees, rename nodes or change priorities inline, and automatically merge duplicates under existing topics before importing.
 - **Backup & sharing:** Export the full atlas or any single branch as versioned `.atlas.json` or nested Markdown (`.md`) via `CreateDocument`, or share directly via a scoped `FileProvider` (`files/exports/`).
 
