@@ -22,6 +22,11 @@
         android:title="Flashcards"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_quiz"
+        android:icon="@android:drawable/ic_menu_help"
+        android:title="Self-Check Quiz"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_export_topic"
         android:icon="@android:drawable/ic_menu_share"
         android:title="Export Branch"

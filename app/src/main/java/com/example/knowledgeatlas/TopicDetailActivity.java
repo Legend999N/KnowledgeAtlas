@@ -275,6 +275,14 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
                 startActivity(intent);
             }
             return true;
+        } else if (id == R.id.action_quiz) {
+            if (currentTopic != null) {
+                Intent intent = new Intent(this, QuizActivity.class);
+                intent.putExtra(QuizActivity.EXTRA_TOPIC_ID, currentTopic.id);
+                intent.putExtra(QuizActivity.EXTRA_TOPIC_TITLE, currentTopic.title);
+                startActivity(intent);
+            }
+            return true;
         } else if (id == R.id.action_export_topic) {
             if (currentTopic != null) {
                 showExportBranchDialog();
@@ -565,6 +573,7 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
             List<String> otherFiles = db.topicDao().getOtherTopicLocalFiles(topicToDelete.id);
             db.topicDao().reparentChildren(topicToDelete.id, topicToDelete.parentTopicId, userId);
             db.flashcardDao().deleteFlashcardsForTopic(topicToDelete.id, userId);
+            db.quizDao().deleteQuestionsForTopic(topicToDelete.id, userId);
             db.topicDao().deleteTopic(topicToDelete);
             AttachmentUtils.deleteUnreferencedAttachments(getApplicationContext(), filesToCheck, otherFiles);
             AppExecutors.getInstance().mainThread().execute(() -> {
