@@ -18,6 +18,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
+import com.example.knowledgeatlas.MainActivity;
 import com.example.knowledgeatlas.R;
 import com.example.knowledgeatlas.SplashActivity;
 import com.example.knowledgeatlas.utils.StudyReminderScheduler;
@@ -157,8 +158,13 @@ public class StudyReminderReceiver extends BroadcastReceiver {
         }
         ensureChannel(context);
 
-        Intent openIntent = new Intent(context, SplashActivity.class);
-        openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Class<?> targetActivity = FirebaseAuth.getInstance().getCurrentUser() != null
+                ? MainActivity.class
+                : SplashActivity.class;
+        Intent openIntent = new Intent(context, targetActivity);
+        openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pendingIntent = PendingIntent.getActivity(
                 context,
                 notificationId,

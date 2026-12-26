@@ -17,23 +17,50 @@ import com.google.firebase.auth.FirebaseUser;
 
 public class SplashActivity extends AppCompatActivity {
 
+    // Skips replaying the splash animation when the already-open app process is resumed
+    private static boolean hasShownSplashInProcess = false;
+
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable navigateRunnable = () -> {
+    private final Runnable navigateRunnable = this::navigateNext;
+
+    private void navigateNext() {
         if (isFinishing() || isDestroyed()) {
             return;
         }
+        hasShownSplashInProcess = true;
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         Intent next = user != null
                 ? new Intent(SplashActivity.this, MainActivity.class)
                 : new Intent(SplashActivity.this, LoginActivity.class);
+        if (user != null) {
+            next.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        }
         startActivity(next);
+        overridePendingTransition(0, 0);
         finish();
-    };
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Avoid showing splash over an existing task when reopened from Launcher or Recents
+        if (!isTaskRoot()) {
+            Intent intent = getIntent();
+            if (intent != null
+                    && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+                    && Intent.ACTION_MAIN.equals(intent.getAction())) {
+                finish();
+                return;
+            }
+        }
+
         ThemeUtils.applyTheme(this);
         super.onCreate(savedInstanceState);
+
+        if (hasShownSplashInProcess) {
+            navigateNext();
+            return;
+        }
+
         setContentView(R.layout.activity_splash);
         ThemeUtils.applySystemBarInsets(this);
         WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
