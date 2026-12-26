@@ -5,62 +5,58 @@
     android:layout_height="match_parent"
     android:background="?android:attr/windowBackground">
 
-    <TextView
-        android:id="@+id/text_atlas_title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/space_md"
-        android:layout_marginTop="@dimen/space_md"
-        android:text="Knowledge Atlas"
-        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Headline"
-        android:textColor="?attr/colorPrimary"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <HorizontalScrollView
+    <LinearLayout
         android:id="@+id/scroll_atlas_controls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_xs"
-        android:clipToPadding="false"
-        android:paddingHorizontal="@dimen/space_md"
-        android:scrollbars="none"
-        app:layout_constraintTop_toBottomOf="@id/text_atlas_title">
+        android:background="?attr/colorSurface"
+        android:elevation="1dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_sm"
+        android:paddingTop="@dimen/space_xs"
+        android:paddingBottom="@dimen/space_xs"
+        app:layout_constraintTop_toTopOf="parent">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
+        <HorizontalScrollView
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:scrollbars="none">
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chip_layout_toggle"
-                style="@style/Widget.Material3.Chip.Assist"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/space_sm"
-                android:text="Layout: Radial" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chip_toggle_branches"
-                style="@style/Widget.Material3.Chip.Assist"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/space_sm"
-                android:text="Collapse"
-                android:visibility="gone" />
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_layout_toggle"
+                    style="@style/Widget.Material3.Chip.Assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/space_xs"
+                    android:text="Layout: Radial" />
 
-            <TextView
-                android:id="@+id/text_priority_legend"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="@dimen/space_xs"
-                android:paddingEnd="@dimen/space_sm"
-                android:text="★ Rec   ◆ Alt   ○ Opt"
-                android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption"
-                android:visibility="gone" />
-        </LinearLayout>
-    </HorizontalScrollView>
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_toggle_branches"
+                    style="@style/Widget.Material3.Chip.Assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Collapse"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <TextView
+            android:id="@+id/text_priority_legend"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="@dimen/space_xs"
+            android:paddingBottom="2dp"
+            android:text="★ Recommended   ◆ Alternative   ○ Optional"
+            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption"
+            android:textSize="11sp"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <com.example.knowledgeatlas.views.KnowledgeMapView
         android:id="@+id/knowledge_map_view"

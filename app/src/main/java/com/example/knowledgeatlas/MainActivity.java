@@ -42,6 +42,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     private DrawerLayout drawerLayout;
     private NavigationView navigationView;
     private BottomNavigationView bottomNavigationView;
+    private TextView toolbarTitle;
     private int appliedTheme;
     private boolean showingFavorites = false;
 
@@ -59,6 +60,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         }
 
         drawerLayout = findViewById(R.id.drawer_layout);
+        toolbarTitle = findViewById(R.id.toolbar_title_main);
         navigationView = findViewById(R.id.navigation_view);
         navigationView.setNavigationItemSelectedListener(this);
         refreshDrawerHeader();
@@ -137,20 +139,29 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
     private boolean selectBottomNavItem(int itemId) {
         Fragment selectedFragment = null;
+        String title = getString(R.string.app_name);
         if (itemId == R.id.nav_home) {
             selectedFragment = new HomeFragment();
+            title = "Home";
         } else if (itemId == R.id.nav_atlas) {
             selectedFragment = new AtlasFragment();
+            title = getString(R.string.app_name);
         } else if (itemId == R.id.nav_search) {
             selectedFragment = new SearchFragment();
+            title = "Search";
         } else if (itemId == R.id.nav_progress) {
             selectedFragment = new ProgressFragment();
+            title = "Progress";
         } else if (itemId == R.id.nav_profile) {
             selectedFragment = new ProfileFragment();
+            title = "Profile";
         }
 
         if (selectedFragment != null) {
             showingFavorites = false;
+            if (toolbarTitle != null) {
+                toolbarTitle.setText(title);
+            }
             Menu menu = bottomNavigationView.getMenu();
             menu.setGroupCheckable(0, true, true);
             MenuItem selectedItem = menu.findItem(itemId);
@@ -214,6 +225,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         } else if (id == R.id.nav_favorites) {
             showingFavorites = true;
             clearBottomNavSelection();
+            if (toolbarTitle != null) {
+                toolbarTitle.setText("Favorites");
+            }
             replaceFragment(new FavoritesFragment());
         } else if (id == R.id.nav_statistics) {
             bottomNavigationView.setSelectedItemId(R.id.nav_progress);

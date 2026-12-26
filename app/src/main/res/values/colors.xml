@@ -63,14 +63,14 @@
     <color name="sunset_dark_secondary">#FDE047</color>
     <color name="sunset_dark_on_secondary">#422006</color>
 
-    <!-- Theme 5: Royal -->
+    <!-- Theme 5: Royal (harmonious deep violet + crisp teal, WCAG AA verified) -->
     <color name="royal_light_primary">#5B21B6</color>
     <color name="royal_light_on_primary">#FFFFFF</color>
-    <color name="royal_light_secondary">#92400E</color>
+    <color name="royal_light_secondary">#0F766E</color>
     <color name="royal_light_on_secondary">#FFFFFF</color>
 
     <color name="royal_dark_primary">#D8B4FE</color>
     <color name="royal_dark_on_primary">#2E1065</color>
-    <color name="royal_dark_secondary">#FCD34D</color>
-    <color name="royal_dark_on_secondary">#451A03</color>
+    <color name="royal_dark_secondary">#5EEAD4</color>
+    <color name="royal_dark_on_secondary">#042F2E</color>
 </resources>
