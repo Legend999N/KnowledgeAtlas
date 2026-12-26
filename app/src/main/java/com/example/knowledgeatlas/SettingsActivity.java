@@ -1,6 +1,10 @@
 package com.example.knowledgeatlas;
 
+import android.Manifest;
+import android.app.TimePickerDialog;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.widget.RadioGroup;
 import android.widget.Toast;
@@ -8,12 +12,15 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
+import com.example.knowledgeatlas.utils.StudyReminderScheduler;
 import com.example.knowledgeatlas.utils.ThemeUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.imageview.ShapeableImageView;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -25,8 +32,27 @@ public class SettingsActivity extends AppCompatActivity {
     private TextInputEditText editName;
     private ShapeableImageView imageProfile;
     private RadioGroup radioGroupThemes;
+    private MaterialSwitch switchReminder;
+    private MaterialButton buttonReminderTime;
+    private int reminderHour = StudyReminderScheduler.DEFAULT_HOUR;
+    private int reminderMinute = StudyReminderScheduler.DEFAULT_MINUTE;
     private boolean photoCopyInProgress = false;
     private boolean photoUpdated = false;
+
+    private final ActivityResultLauncher<String> notificationPermissionLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            granted -> {
+                if (granted) {
+                    applyReminderState(true);
+                } else {
+                    if (switchReminder != null) {
+                        switchReminder.setChecked(false);
+                    }
+                    applyReminderState(false);
+                    Toast.makeText(this, "Notification permission is required for study reminders.", Toast.LENGTH_SHORT).show();
+                }
+            }
+    );
 
     private final ActivityResultLauncher<String> pickImageLauncher = registerForActivityResult(
             new ActivityResultContracts.GetContent(),
@@ -115,7 +141,61 @@ public class SettingsActivity extends AppCompatActivity {
 
         buttonChangePhoto.setOnClickListener(v -> pickImageLauncher.launch("image/*"));
 
+        switchReminder = findViewById(R.id.switch_study_reminder);
+        buttonReminderTime = findViewById(R.id.button_reminder_time);
+        reminderHour = StudyReminderScheduler.getHour(this);
+        reminderMinute = StudyReminderScheduler.getMinute(this);
+        boolean reminderEnabled = StudyReminderScheduler.isEnabled(this);
+        switchReminder.setChecked(reminderEnabled);
+        updateReminderTimeButton();
+
+        switchReminder.setOnCheckedChangeListener((btn, isChecked) -> {
+            if (isChecked) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                        && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+                } else {
+                    applyReminderState(true);
+                }
+            } else {
+                applyReminderState(false);
+            }
+        });
+
+        buttonReminderTime.setOnClickListener(v -> new TimePickerDialog(
+                this,
+                (view, hourOfDay, minute) -> {
+                    reminderHour = hourOfDay;
+                    reminderMinute = minute;
+                    updateReminderTimeButton();
+                    if (switchReminder.isChecked()) {
+                        applyReminderState(true);
+                    } else {
+                        StudyReminderScheduler.savePreferences(this, false, reminderHour, reminderMinute);
+                    }
+                },
+                reminderHour,
+                reminderMinute,
+                false
+        ).show());
+
         buttonSave.setOnClickListener(v -> saveSettings());
+    }
+
+    private void updateReminderTimeButton() {
+        if (buttonReminderTime != null) {
+            buttonReminderTime.setText("Reminder time: " + StudyReminderScheduler.formatTimeLabel(reminderHour, reminderMinute));
+        }
+    }
+
+    private void applyReminderState(boolean enabled) {
+        StudyReminderScheduler.savePreferences(this, enabled, reminderHour, reminderMinute);
+        if (enabled) {
+            StudyReminderScheduler.scheduleNext(this, reminderHour, reminderMinute);
+        } else {
+            StudyReminderScheduler.cancel(this);
+        }
     }
 
     private void saveSettings() {
