@@ -352,7 +352,17 @@ public class AddTopicActivity extends AppCompatActivity {
                 newTopic.isCompleted = (progressValue == 100);
                 newTopic.localFiles = encodedLocalFiles;
                 newTopic.priority = selectedPriority;
-                db.topicDao().insertTopic(newTopic);
+                long newId = db.topicDao().insertTopic(newTopic);
+                // If user created a brand-new root topic, switch Atlas into that new map session
+                if (finalSelectedParentId == null && newId > 0) {
+                    getApplicationContext().getSharedPreferences(
+                                    com.example.knowledgeatlas.fragments.AtlasFragment.PREF_ATLAS,
+                                    MODE_PRIVATE
+                            )
+                            .edit()
+                            .putInt(com.example.knowledgeatlas.fragments.AtlasFragment.KEY_SELECTED_ROOT_PREFIX + userId, (int) newId)
+                            .apply();
+                }
             }
             if (!removedSnapshot.isEmpty()) {
                 List<String> stillNeeded = new ArrayList<>();

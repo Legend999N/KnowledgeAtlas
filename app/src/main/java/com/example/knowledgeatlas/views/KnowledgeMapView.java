@@ -418,6 +418,38 @@ public class KnowledgeMapView extends View {
         node.labelHalfWidth = Math.max(w1, w2) / 2f;
     }
 
+    public void resetSessionLayout() {
+        hasInitialLayout = false;
+        nodeMap.clear();
+        allNodes.clear();
+        visibleNodes.clear();
+        rootNodes.clear();
+        offsetX = 0f;
+        offsetY = 0f;
+        scaleFactor = 1.0f;
+        pendingCamera = null;
+        invalidate();
+    }
+
+    @Nullable
+    private CameraTarget pendingCamera = null;
+
+    public void setPendingCamera(float offsetX, float offsetY, float scale) {
+        this.pendingCamera = new CameraTarget(offsetX, offsetY, Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale)));
+    }
+
+    public float getCameraOffsetX() {
+        return offsetX;
+    }
+
+    public float getCameraOffsetY() {
+        return offsetY;
+    }
+
+    public float getCameraScale() {
+        return scaleFactor;
+    }
+
     public int getLayoutMode() {
         return layoutMode;
     }
@@ -507,7 +539,7 @@ public class KnowledgeMapView extends View {
             layoutVerticalSpine();
             needsSettling = false;
             if (!hasInitialLayout) {
-                fitToViewportImmediate();
+                applyPendingOrFit();
                 hasInitialLayout = true;
             } else if (animateFit) {
                 recenterView();
@@ -515,7 +547,7 @@ public class KnowledgeMapView extends View {
         } else {
             if (!hasInitialLayout) {
                 layoutAllRadial(getWidth() / 2f, getHeight() / 2f);
-                fitToViewportImmediate();
+                applyPendingOrFit();
                 hasInitialLayout = true;
             } else {
                 layoutMissingRadialNodes();
@@ -525,6 +557,18 @@ public class KnowledgeMapView extends View {
             }
         }
         invalidate();
+    }
+
+    private void applyPendingOrFit() {
+        if (pendingCamera != null) {
+            offsetX = pendingCamera.offsetX;
+            offsetY = pendingCamera.offsetY;
+            scaleFactor = pendingCamera.scale;
+            pendingCamera = null;
+            clampOffsets();
+        } else {
+            fitToViewportImmediate();
+        }
     }
 
     private void layoutMissingRadialNodes() {

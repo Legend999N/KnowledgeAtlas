@@ -9,11 +9,16 @@
     <item
         android:id="@+id/action_export_atlas"
         android:icon="@android:drawable/ic_menu_share"
-        android:title="Export / Backup Atlas"
+        android:title="Export / Backup"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_delete_session"
+        android:icon="@android:drawable/ic_menu_delete"
+        android:title="Delete Current Map"
         app:showAsAction="never" />
     <item
         android:id="@+id/action_delete_map"
         android:icon="@android:drawable/ic_menu_delete"
-        android:title="Delete Map"
+        android:title="Delete All Maps"
         app:showAsAction="never" />
 </menu>

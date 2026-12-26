@@ -17,6 +17,21 @@
         android:paddingBottom="@dimen/space_xs"
         app:layout_constraintTop_toTopOf="parent">
 
+        <!-- 1-Tap Root Session Switcher -->
+        <HorizontalScrollView
+            android:id="@+id/scroll_sessions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chip_group_sessions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:singleLine="true"
+                app:singleSelection="true" />
+        </HorizontalScrollView>
+
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -27,15 +42,6 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_map_filter"
-                    style="@style/Widget.Material3.Chip.Assist"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="@dimen/space_xs"
-                    android:text="Map: All ▾"
-                    android:visibility="gone" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_layout_toggle"

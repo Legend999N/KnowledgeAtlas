@@ -41,6 +41,7 @@ import com.example.knowledgeatlas.views.KnowledgeMapView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
 import com.google.firebase.auth.FirebaseAuth;
 
@@ -61,6 +62,7 @@ public class AtlasFragment extends Fragment {
     public static final String KEY_LAYOUT_MODE_PREFIX = "layout_mode_";
     public static final String KEY_COLLAPSED_PREFIX = "collapsed_ids_";
     public static final String KEY_SELECTED_ROOT_PREFIX = "selected_root_";
+    private static final String KEY_SESSION_CAMERA_PREFIX = "session_cam_";
     public static final String KEY_AUTO_COLLAPSE = "auto_collapse_large_maps";
     public static final String KEY_SHOW_PRIORITY_BADGES = "show_priority_badges";
     public static final String KEY_WRAP_LABELS = "wrap_map_labels";
@@ -70,13 +72,15 @@ public class AtlasFragment extends Fragment {
     private KnowledgeMapView mapView;
     private View fabRecenter;
     private View cardHint;
-    private Chip chipMapFilter;
+    private View scrollSessions;
+    private ChipGroup chipGroupSessions;
     private Chip chipLayoutToggle;
     private Chip chipToggleBranches;
     private TextView textPriorityLegend;
     private List<Topic> allLoadedTopics = new ArrayList<>();
     private List<Topic> availableRoots = new ArrayList<>();
     private int selectedRootId = ROOT_FILTER_ALL;
+    private boolean suppressSessionListener = false;
     @Nullable
     private String pendingExportContent;
 
@@ -94,7 +98,8 @@ public class AtlasFragment extends Fragment {
         mapView = view.findViewById(R.id.knowledge_map_view);
         fabRecenter = view.findViewById(R.id.fab_recenter);
         cardHint = view.findViewById(R.id.card_atlas_hint);
-        chipMapFilter = view.findViewById(R.id.chip_map_filter);
+        scrollSessions = view.findViewById(R.id.scroll_sessions);
+        chipGroupSessions = view.findViewById(R.id.chip_group_sessions);
         chipLayoutToggle = view.findViewById(R.id.chip_layout_toggle);
         chipToggleBranches = view.findViewById(R.id.chip_toggle_branches);
         textPriorityLegend = view.findViewById(R.id.text_priority_legend);
@@ -103,14 +108,13 @@ public class AtlasFragment extends Fragment {
         Context context = getContext();
         if (context != null && userId != null) {
             SharedPreferences prefs = context.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE);
-            int savedMode = prefs.getInt(KEY_LAYOUT_MODE_PREFIX + userId, KnowledgeMapView.LAYOUT_RADIAL);
+            selectedRootId = prefs.getInt(KEY_SELECTED_ROOT_PREFIX + userId, ROOT_FILTER_ALL);
+            int savedMode = getSessionLayoutMode(prefs, userId, selectedRootId);
             mapView.setLayoutMode(savedMode);
             mapView.setShowPriorityBadges(prefs.getBoolean(KEY_SHOW_PRIORITY_BADGES, true));
             mapView.setWrapLabelsEnabled(prefs.getBoolean(KEY_WRAP_LABELS, true));
-            selectedRootId = prefs.getInt(KEY_SELECTED_ROOT_PREFIX + userId, ROOT_FILTER_ALL);
         }
         updateLayoutToggleLabel();
-        chipMapFilter.setOnClickListener(v -> showMapSwitcherDialog());
 
         chipLayoutToggle.setOnClickListener(v -> {
             int nextMode = mapView.getLayoutMode() == KnowledgeMapView.LAYOUT_RADIAL
@@ -120,10 +124,13 @@ public class AtlasFragment extends Fragment {
             updateLayoutToggleLabel();
             String uid = FirebaseAuth.getInstance().getUid();
             if (getContext() != null && uid != null) {
-                getContext().getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE)
-                        .edit()
-                        .putInt(KEY_LAYOUT_MODE_PREFIX + uid, nextMode)
-                        .apply();
+                SharedPreferences.Editor ed = getContext().getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE).edit();
+                if (selectedRootId != ROOT_FILTER_ALL) {
+                    ed.putInt(KEY_LAYOUT_MODE_PREFIX + uid + "_" + selectedRootId, nextMode);
+                } else {
+                    ed.putInt(KEY_LAYOUT_MODE_PREFIX + uid, nextMode);
+                }
+                ed.apply();
             }
         });
 
@@ -154,6 +161,10 @@ public class AtlasFragment extends Fragment {
         view.findViewById(R.id.fab_add_node).setOnClickListener(v -> {
             if (getActivity() == null) return;
             Intent intent = new Intent(getActivity(), AddTopicActivity.class);
+            // Add inside the active root session by default so topics stay organized in that map
+            if (selectedRootId != ROOT_FILTER_ALL) {
+                intent.putExtra(AddTopicActivity.EXTRA_PARENT_TOPIC_ID, selectedRootId);
+            }
             startActivity(intent);
         });
 
@@ -178,6 +189,10 @@ public class AtlasFragment extends Fragment {
                 }
                 if (itemId == R.id.action_export_atlas) {
                     showExportDialog(null, "Knowledge Atlas");
+                    return true;
+                }
+                if (itemId == R.id.action_delete_session) {
+                    showDeleteCurrentSessionConfirmation();
                     return true;
                 }
                 if (itemId == R.id.action_delete_map) {
@@ -467,6 +482,119 @@ public class AtlasFragment extends Fragment {
         });
     }
 
+    private void showDeleteCurrentSessionConfirmation() {
+        Context context = getContext();
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (context == null || userId == null || selectedRootId == ROOT_FILTER_ALL) {
+            Toast.makeText(context, "No active map session to delete.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String sessionName = "this map";
+        for (Topic r : availableRoots) {
+            if (r.id == selectedRootId && r.title != null) {
+                sessionName = "\"" + r.title + "\"";
+                break;
+            }
+        }
+        int rootToDelete = selectedRootId;
+        List<Topic> subtree = filterByRoot(allLoadedTopics, rootToDelete);
+        new AlertDialog.Builder(context)
+                .setTitle("Delete Current Map")
+                .setMessage("Delete " + sessionName + " and all " + subtree.size() + " topics inside this session?")
+                .setPositiveButton("Delete Map", (dialog, which) -> deleteSessionSubtree(rootToDelete, subtree))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void deleteSessionSubtree(int rootId, @NonNull List<Topic> subtree) {
+        Context context = getContext();
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (context == null || userId == null || subtree.isEmpty()) return;
+        Context appContext = context.getApplicationContext();
+
+        Set<Integer> deletingIds = new HashSet<>();
+        List<String> filesToCheck = new ArrayList<>();
+        for (Topic t : subtree) {
+            deletingIds.add(t.id);
+            filesToCheck.addAll(AttachmentUtils.decodeLocalFiles(t.localFiles));
+        }
+
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            AppDatabase db = AppDatabase.getInstance(appContext);
+            List<String> remainingFiles = new ArrayList<>(db.topicDao().getOtherUsersLocalFiles(userId));
+            for (Topic t : db.topicDao().getAllTopics(userId)) {
+                if (!deletingIds.contains(t.id) && t.localFiles != null && !t.localFiles.isEmpty()) {
+                    remainingFiles.add(t.localFiles);
+                }
+            }
+            for (Topic t : subtree) {
+                db.flashcardDao().deleteFlashcardsForTopic(t.id, userId);
+                db.quizDao().deleteQuestionsForTopic(t.id, userId);
+                db.topicDao().deleteTopic(t);
+            }
+            AttachmentUtils.deleteUnreferencedAttachments(appContext, filesToCheck, remainingFiles);
+            SharedPreferences prefs = appContext.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE);
+            SharedPreferences.Editor ed = prefs.edit();
+            ed.remove(KEY_COLLAPSED_PREFIX + userId + "_" + rootId);
+            ed.remove(KEY_LAYOUT_MODE_PREFIX + userId + "_" + rootId);
+            ed.remove(KEY_SESSION_CAMERA_PREFIX + userId + "_" + rootId);
+            if (db.topicDao().getAllTopics(userId).isEmpty()) {
+                ed.putBoolean(KEY_MAP_CLEARED_PREFIX + userId, true);
+                ed.remove(KEY_SELECTED_ROOT_PREFIX + userId);
+            } else {
+                ed.remove(KEY_SELECTED_ROOT_PREFIX + userId);
+            }
+            ed.apply();
+
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (!isAdded() || getContext() == null) return;
+                if (mapView != null) mapView.resetSessionLayout();
+                Toast.makeText(getContext(), "Map session deleted", Toast.LENGTH_SHORT).show();
+                loadTopics();
+            });
+        });
+    }
+
+    @Override
+    public void onPause() {
+        persistActiveCamera();
+        super.onPause();
+    }
+
+    private void persistActiveCamera() {
+        Context context = getContext();
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (context == null || userId == null || mapView == null || selectedRootId == ROOT_FILTER_ALL) return;
+        String encoded = mapView.getCameraOffsetX() + "," + mapView.getCameraOffsetY() + "," + mapView.getCameraScale();
+        context.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_SESSION_CAMERA_PREFIX + userId + "_" + selectedRootId, encoded)
+                .apply();
+    }
+
+    private int getSessionLayoutMode(@NonNull SharedPreferences prefs, @NonNull String userId, int rootId) {
+        int globalDefault = prefs.getInt(KEY_LAYOUT_MODE_PREFIX + userId, KnowledgeMapView.LAYOUT_RADIAL);
+        if (rootId == ROOT_FILTER_ALL) return globalDefault;
+        return prefs.getInt(KEY_LAYOUT_MODE_PREFIX + userId + "_" + rootId, globalDefault);
+    }
+
+    private void restoreSessionCamera(@NonNull SharedPreferences prefs, @NonNull String userId, int rootId) {
+        if (mapView == null || rootId == ROOT_FILTER_ALL) return;
+        String raw = prefs.getString(KEY_SESSION_CAMERA_PREFIX + userId + "_" + rootId, null);
+        if (raw == null || raw.isEmpty()) return;
+        String[] parts = raw.split(",");
+        if (parts.length != 3) return;
+        try {
+            mapView.setPendingCamera(
+                    Float.parseFloat(parts[0]),
+                    Float.parseFloat(parts[1]),
+                    Float.parseFloat(parts[2])
+            );
+        } catch (NumberFormatException ignored) {
+            // Fall back to fresh fit
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
@@ -585,17 +713,15 @@ public class AtlasFragment extends Fragment {
                     break;
                 }
             }
-            // If multiple roadmaps exist and no valid selection was stored, focus the largest roadmap
-            // instead of tangling all maps on top of each other.
-            if (!validRoot && roots.size() > 1 && activeRoot != ROOT_FILTER_ALL) {
+            // Always keep each root node in its own isolated session so root nodes never overlap
+            if (!validRoot && !roots.isEmpty()) {
                 activeRoot = findLargestRootId(finalTopics, roots);
-            } else if (!validRoot && activeRoot == ROOT_FILTER_ALL && roots.size() > 1
-                    && !prefs.contains(KEY_SELECTED_ROOT_PREFIX + userId)) {
-                activeRoot = findLargestRootId(finalTopics, roots);
-            } else if (!validRoot) {
+                prefs.edit().putInt(KEY_SELECTED_ROOT_PREFIX + userId, activeRoot).apply();
+            } else if (roots.isEmpty()) {
                 activeRoot = ROOT_FILTER_ALL;
             }
             int finalActiveRoot = activeRoot;
+            int sessionMode = getSessionLayoutMode(prefs, userId, finalActiveRoot);
             List<Topic> scopedTopics = filterByRoot(finalTopics, finalActiveRoot);
             Set<Integer> restoredCollapsed = loadCollapsedIds(prefs, userId, finalActiveRoot, scopedTopics, autoCollapse);
             boolean hasPriority = false;
@@ -609,15 +735,20 @@ public class AtlasFragment extends Fragment {
 
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (mapView != null && isAdded()) {
+                    boolean sessionChanged = (selectedRootId != finalActiveRoot);
                     allLoadedTopics = finalTopics;
                     availableRoots = roots;
                     selectedRootId = finalActiveRoot;
-                    mapView.setLayoutMode(savedMode);
+                    if (sessionChanged) {
+                        mapView.resetSessionLayout();
+                        restoreSessionCamera(prefs, userId, finalActiveRoot);
+                    }
+                    mapView.setLayoutMode(sessionMode);
                     mapView.setShowPriorityBadges(showBadges);
                     mapView.setWrapLabelsEnabled(wrapLabels);
                     mapView.setTopics(scopedTopics, restoredCollapsed);
                     updateLayoutToggleLabel();
-                    updateMapSwitcherChip();
+                    rebuildSessionStrip();
                     updateBranchChip();
                     if (textPriorityLegend != null) {
                         textPriorityLegend.setVisibility(finalHasPriority ? View.VISIBLE : View.GONE);
@@ -636,59 +767,71 @@ public class AtlasFragment extends Fragment {
         });
     }
 
-    private void showMapSwitcherDialog() {
+    private void rebuildSessionStrip() {
+        if (chipGroupSessions == null || scrollSessions == null || getContext() == null) return;
+        if (availableRoots.isEmpty()) {
+            scrollSessions.setVisibility(View.GONE);
+            return;
+        }
+        scrollSessions.setVisibility(View.VISIBLE);
+        suppressSessionListener = true;
+        chipGroupSessions.removeAllViews();
         Context context = getContext();
-        String userId = FirebaseAuth.getInstance().getUid();
-        if (context == null || userId == null || availableRoots.size() <= 1) return;
 
-        String[] labels = new String[availableRoots.size() + 1];
-        labels[0] = "All Maps (" + allLoadedTopics.size() + " topics)";
-        int checked = selectedRootId == ROOT_FILTER_ALL ? 0 : -1;
-        for (int i = 0; i < availableRoots.size(); i++) {
-            Topic root = availableRoots.get(i);
+        for (Topic root : availableRoots) {
             int count = filterByRoot(allLoadedTopics, root.id).size();
-            labels[i + 1] = root.title + " (" + count + ")";
-            if (root.id == selectedRootId) {
-                checked = i + 1;
-            }
+            String label = (root.title != null && !root.title.trim().isEmpty()) ? root.title.trim() : "Untitled";
+            if (label.length() > 18) label = label.substring(0, 17) + "…";
+            Chip chip = new Chip(context);
+            com.google.android.material.chip.ChipDrawable drawable =
+                    com.google.android.material.chip.ChipDrawable.createFromAttributes(
+                            context, null, 0, com.google.android.material.R.style.Widget_Material3_Chip_Filter);
+            chip.setChipDrawable(drawable);
+            chip.setId(View.generateViewId());
+            chip.setCheckable(true);
+            chip.setCheckedIconVisible(false);
+            chip.setText(label + " (" + count + ")");
+            chip.setChecked(root.id == selectedRootId);
+            final int targetRootId = root.id;
+            chip.setOnClickListener(v -> {
+                if (suppressSessionListener || targetRootId == selectedRootId) return;
+                switchToSession(targetRootId);
+            });
+            chipGroupSessions.addView(chip);
         }
 
-        new AlertDialog.Builder(context)
-                .setTitle("Switch Map / Roadmap")
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    dialog.dismiss();
-                    int nextRoot = which == 0 ? ROOT_FILTER_ALL : availableRoots.get(which - 1).id;
-                    selectedRootId = nextRoot;
-                    context.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE)
-                            .edit()
-                            .putInt(KEY_SELECTED_ROOT_PREFIX + userId, nextRoot)
-                            .apply();
-                    loadTopics();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        // Quick action chip to start a brand-new isolated root map session
+        Chip newMapChip = new Chip(context);
+        com.google.android.material.chip.ChipDrawable addDrawable =
+                com.google.android.material.chip.ChipDrawable.createFromAttributes(
+                        context, null, 0, com.google.android.material.R.style.Widget_Material3_Chip_Assist);
+        newMapChip.setChipDrawable(addDrawable);
+        newMapChip.setId(View.generateViewId());
+        newMapChip.setCheckable(false);
+        newMapChip.setText("+ New Map");
+        newMapChip.setOnClickListener(v -> {
+            if (getActivity() == null) return;
+            Intent intent = new Intent(getActivity(), AddTopicActivity.class);
+            // No parent passed -> creates a brand-new root session
+            startActivity(intent);
+        });
+        chipGroupSessions.addView(newMapChip);
+        suppressSessionListener = false;
     }
 
-    private void updateMapSwitcherChip() {
-        if (chipMapFilter == null) return;
-        if (availableRoots.size() <= 1) {
-            chipMapFilter.setVisibility(View.GONE);
-            return;
+    private void switchToSession(int targetRootId) {
+        Context context = getContext();
+        String userId = FirebaseAuth.getInstance().getUid();
+        if (context == null || userId == null) return;
+        persistActiveCamera();
+        selectedRootId = targetRootId;
+        SharedPreferences prefs = context.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE);
+        prefs.edit().putInt(KEY_SELECTED_ROOT_PREFIX + userId, targetRootId).apply();
+        if (mapView != null) {
+            mapView.resetSessionLayout();
+            restoreSessionCamera(prefs, userId, targetRootId);
         }
-        chipMapFilter.setVisibility(View.VISIBLE);
-        if (selectedRootId == ROOT_FILTER_ALL) {
-            chipMapFilter.setText("Map: All ▾");
-            return;
-        }
-        for (Topic r : availableRoots) {
-            if (r.id == selectedRootId) {
-                String label = r.title != null ? r.title : "Roadmap";
-                if (label.length() > 16) label = label.substring(0, 15) + "…";
-                chipMapFilter.setText("Map: " + label + " ▾");
-                return;
-            }
-        }
-        chipMapFilter.setText("Map: All ▾");
+        loadTopics();
     }
 
     private void applyColoredPriorityLegend(@NonNull TextView view) {
