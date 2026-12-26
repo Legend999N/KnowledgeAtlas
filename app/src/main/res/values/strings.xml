@@ -10,4 +10,5 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
     <string name="action_ok">OK</string>
+    <string name="widget_description">Shows your next Continue Learning topic, progress, and study streak.</string>
 </resources>

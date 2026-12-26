@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#1A2138</color>
+    <color name="widget_stroke">#33415F</color>
+    <color name="widget_text_primary">#ECEFF5</color>
+    <color name="widget_text_secondary">#A3AEBF</color>
+    <color name="widget_accent">#C4B5FD</color>
+    <color name="widget_progress_bg">#232C4A</color>
+</resources>

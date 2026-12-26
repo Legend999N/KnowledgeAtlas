@@ -56,6 +56,7 @@ public final class StudyTracker {
                 .putInt(KEY_STREAK_PREFIX + userId, currentStreak)
                 .putInt(KEY_BEST_STREAK_PREFIX + userId, bestStreak)
                 .apply();
+        com.example.knowledgeatlas.widgets.ContinueLearningWidgetProvider.refreshAllWidgets(context);
     }
 
     public static void recordLastVisitedTopic(@NonNull Context context, @NonNull String userId, int topicId) {
@@ -63,6 +64,7 @@ public final class StudyTracker {
                 .edit()
                 .putInt(KEY_LAST_TOPIC_PREFIX + userId, topicId)
                 .apply();
+        com.example.knowledgeatlas.widgets.ContinueLearningWidgetProvider.refreshAllWidgets(context);
     }
 
     public static int getLastVisitedTopicId(@NonNull Context context, @NonNull String userId) {
