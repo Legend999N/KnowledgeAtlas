@@ -48,7 +48,14 @@ public class KnowledgeMapView extends View {
     private static final float RING_STROKE = 7f;
     private static final float BADGE_RADIUS = 22f;
 
+    private static final float SPRING_K = 0.048f;
+    private static final float PARENT_TUG_FACTOR = 0.32f;
+    private static final float HOME_SPRING_K = 0.018f;
+    private static final float DAMPING = 0.78f;
+    private static final float REPULSION_DIST = 250f;
+    private static final float REPULSION_K = 0.06f;
     private static final float TARGET_DIST = 440f;
+    private static final float SETTLE_EPSILON = 0.14f;
 
     private static final float SPINE_GAP_X = 330f;
     private static final float SPINE_SUB_STEP_Y = 210f;
@@ -144,6 +151,7 @@ public class KnowledgeMapView extends View {
     private float camTargetOffsetX, camTargetOffsetY, camTargetScale;
 
     private boolean hasInitialLayout = false;
+    private boolean needsSettling = false;
     private long lastFrameMs = 0L;
 
     private OnNodeClickListener onNodeClickListener;
@@ -290,7 +298,11 @@ public class KnowledgeMapView extends View {
             if (prev != null) {
                 node.x = prev.x;
                 node.y = prev.y;
+                node.homeX = prev.homeX;
+                node.homeY = prev.homeY;
+                node.restLinkLen = prev.restLinkLen;
                 node.hasPosition = prev.hasPosition;
+                node.hasHome = prev.hasHome;
             }
             allNodes.add(node);
             nodeMap.put(topic.id, node);
@@ -573,7 +585,7 @@ public class KnowledgeMapView extends View {
             layoutAllRadial(getWidth() / 2f, getHeight() / 2f);
             fitToViewportImmediate();
             hasInitialLayout = true;
-            invalidate();
+            wakeSimulation();
         }
     }
 
@@ -582,6 +594,7 @@ public class KnowledgeMapView extends View {
             return;
         }
         if (layoutMode == LAYOUT_GLOBE_3D) {
+            needsSettling = false;
             layoutGlobe3D();
             if (!hasInitialLayout) {
                 scaleFactor = 1.0f;
@@ -594,6 +607,7 @@ public class KnowledgeMapView extends View {
                 recenterView();
             }
         } else if (layoutMode == LAYOUT_VERTICAL_SPINE) {
+            needsSettling = false;
             layoutVerticalSpine();
             if (!hasInitialLayout) {
                 applyPendingOrFit();
@@ -606,11 +620,13 @@ public class KnowledgeMapView extends View {
                 layoutAllRadial(getWidth() / 2f, getHeight() / 2f);
                 applyPendingOrFit();
                 hasInitialLayout = true;
+                wakeSimulation();
             } else {
                 layoutMissingRadialNodes();
                 if (animateFit) {
                     recenterView();
                 }
+                wakeSimulation();
             }
         }
         invalidate();
@@ -638,8 +654,16 @@ public class KnowledgeMapView extends View {
                 int count = Math.max(1, node.parent.children.size());
                 double angle = 2 * Math.PI * idx / count;
                 float dist = node.parent.parent == null ? TARGET_DIST * 0.85f : TARGET_DIST * 0.55f;
-                node.x = node.parent.x + (float) Math.cos(angle) * dist;
-                node.y = node.parent.y + (float) Math.sin(angle) * dist;
+                float hx = node.parent.x + (float) Math.cos(angle) * dist;
+                float hy = node.parent.y + (float) Math.sin(angle) * dist;
+                node.homeX = hx;
+                node.homeY = hy;
+                node.hasHome = true;
+                node.restLinkLen = dist;
+                node.x = node.parent.x + (hx - node.parent.x) * 0.7f;
+                node.y = node.parent.y + (hy - node.parent.y) * 0.7f;
+                node.vx = 0f;
+                node.vy = 0f;
                 node.hasPosition = true;
             }
         }
@@ -670,6 +694,9 @@ public class KnowledgeMapView extends View {
             Node root = rootNodes.get(0);
             root.x = cx;
             root.y = cy;
+            root.homeX = cx;
+            root.homeY = cy;
+            root.hasHome = true;
             root.vx = 0f;
             root.vy = 0f;
             root.hasPosition = true;
@@ -679,12 +706,17 @@ public class KnowledgeMapView extends View {
             for (int i = 0; i < rootCount; i++) {
                 Node root = rootNodes.get(i);
                 double angle = 2.0 * Math.PI * i / rootCount;
-                root.x = cx + (float) Math.cos(angle) * rootRing;
-                root.y = cy + (float) Math.sin(angle) * rootRing;
+                float rx = cx + (float) Math.cos(angle) * rootRing;
+                float ry = cy + (float) Math.sin(angle) * rootRing;
+                root.x = rx;
+                root.y = ry;
+                root.homeX = rx;
+                root.homeY = ry;
+                root.hasHome = true;
                 root.vx = 0f;
                 root.vy = 0f;
                 root.hasPosition = true;
-                layoutRadialSector(root, root.x, root.y, angle - Math.PI / rootCount, angle + Math.PI / rootCount, ringRadii);
+                layoutRadialSector(root, rx, ry, angle - Math.PI / rootCount, angle + Math.PI / rootCount, ringRadii);
             }
         }
     }
@@ -712,11 +744,20 @@ public class KnowledgeMapView extends View {
         for (Node child : parent.children) {
             double weightShare = (Math.max(1, child.subtreeWeight) / (double) Math.max(1, totalWeight)) * span;
             double midAngle = cursor + weightShare * 0.5;
-            child.x = cx + (float) Math.cos(midAngle) * radius;
-            child.y = cy + (float) Math.sin(midAngle) * radius;
-            child.vx = 0f;
-            child.vy = 0f;
-            child.hasPosition = true;
+            float hx = cx + (float) Math.cos(midAngle) * radius;
+            float hy = cy + (float) Math.sin(midAngle) * radius;
+            child.homeX = hx;
+            child.homeY = hy;
+            child.hasHome = true;
+            child.restLinkLen = (float) Math.hypot(hx - parent.homeX, hy - parent.homeY);
+            if (!child.hasPosition) {
+                // Bloom outward elastically from parent on first layout or expand
+                child.x = parent.x + (hx - parent.x) * 0.66f;
+                child.y = parent.y + (hy - parent.y) * 0.66f;
+                child.vx = 0f;
+                child.vy = 0f;
+                child.hasPosition = true;
+            }
             layoutRadialSector(child, cx, cy, cursor, cursor + weightShare, ringRadii);
             cursor += weightShare;
         }
@@ -905,10 +946,12 @@ public class KnowledgeMapView extends View {
             float halfW = Math.max(getBaseRadius(node) + RING_OFFSET + 28f, node.labelHalfWidth + 24f);
             float padTop = getBaseRadius(node) + RING_OFFSET + 32f;
             float padBottom = getBaseRadius(node) + RING_OFFSET + 78f;
-            minX = Math.min(minX, node.x - halfW);
-            maxX = Math.max(maxX, node.x + halfW);
-            minY = Math.min(minY, node.y - padTop);
-            maxY = Math.max(maxY, node.y + padBottom);
+            float fitX = (layoutMode == LAYOUT_RADIAL && node.hasHome) ? node.homeX : node.x;
+            float fitY = (layoutMode == LAYOUT_RADIAL && node.hasHome) ? node.homeY : node.y;
+            minX = Math.min(minX, fitX - halfW);
+            maxX = Math.max(maxX, fitX + halfW);
+            minY = Math.min(minY, fitY - padTop);
+            maxY = Math.max(maxY, fitY + padBottom);
         }
 
         float contentW = Math.max(1f, maxX - minX);
@@ -995,6 +1038,9 @@ public class KnowledgeMapView extends View {
     }
 
     private void wakeSimulation() {
+        if (layoutMode == LAYOUT_RADIAL) {
+            needsSettling = true;
+        }
         lastFrameMs = SystemClock.uptimeMillis();
         postInvalidateOnAnimation();
     }
@@ -1063,6 +1109,14 @@ public class KnowledgeMapView extends View {
                 offsetX = camStartOffsetX + (camTargetOffsetX - camStartOffsetX) * eased;
                 offsetY = camStartOffsetY + (camTargetOffsetY - camStartOffsetY) * eased;
                 scaleFactor = camStartScale + (camTargetScale - camStartScale) * eased;
+                keepAnimating = true;
+            }
+        }
+
+        if (layoutMode == LAYOUT_RADIAL && (needsSettling || draggedNode != null)) {
+            boolean moving = updateRadialPhysics(Math.min(2.0f, dt * 60f));
+            needsSettling = moving;
+            if (moving || draggedNode != null) {
                 keepAnimating = true;
             }
         }
@@ -1412,6 +1466,105 @@ public class KnowledgeMapView extends View {
         }
     }
 
+    /**
+     * Elastic spring physics anchored softly to each node's clean concentric ring slot:
+     * dragging a branch stretches children, flexes its parent, nudges nearby nodes aside,
+     * and bounces smoothly back into a zero-overlap layout on release.
+     */
+    private boolean updateRadialPhysics(float step) {
+        if (visibleNodes.isEmpty() || getWidth() == 0 || getHeight() == 0) {
+            return false;
+        }
+        int n = visibleNodes.size();
+        float repulseDistSq = REPULSION_DIST * REPULSION_DIST;
+
+        for (int i = 0; i < n; i++) {
+            Node a = visibleNodes.get(i);
+            if (a.parent == null) {
+                continue;
+            }
+
+            // Soft rubber-band pull back to clean concentric ring slot
+            if (a.hasHome && a != draggedNode) {
+                a.vx += (a.homeX - a.x) * HOME_SPRING_K * step;
+                a.vy += (a.homeY - a.y) * HOME_SPRING_K * step;
+            }
+
+            // Elastic spring along parent-child link (tugs both ends so dragging feels connected)
+            Node p = a.parent;
+            float ldx = p.x - a.x;
+            float ldy = p.y - a.y;
+            float dist = (float) Math.sqrt(ldx * ldx + ldy * ldy);
+            if (dist > 0.001f) {
+                float target = a.restLinkLen > 1f ? a.restLinkLen : TARGET_DIST * 0.7f;
+                float force = (dist - target) * SPRING_K * step;
+                float fx = (ldx / dist) * force;
+                float fy = (ldy / dist) * force;
+                if (a != draggedNode) {
+                    a.vx += fx;
+                    a.vy += fy;
+                }
+                if (p.parent != null && p != draggedNode) {
+                    p.vx -= fx * PARENT_TUG_FACTOR;
+                    p.vy -= fy * PARENT_TUG_FACTOR;
+                }
+            }
+        }
+
+        // Local pairwise repulsion with fast bounding-box reject for smooth 150-node framerate
+        for (int i = 0; i < n; i++) {
+            Node a = visibleNodes.get(i);
+            for (int j = i + 1; j < n; j++) {
+                Node b = visibleNodes.get(j);
+                float dx = a.x - b.x;
+                if (dx > REPULSION_DIST || dx < -REPULSION_DIST) continue;
+                float dy = a.y - b.y;
+                if (dy > REPULSION_DIST || dy < -REPULSION_DIST) continue;
+                float dSq = dx * dx + dy * dy;
+                if (dSq >= repulseDistSq) continue;
+                float d = (float) Math.sqrt(dSq);
+                float force = (REPULSION_DIST - d) * REPULSION_K * step;
+                float ux, uy;
+                if (d < 0.001f) {
+                    double angle = (i + j + 1) * 1.6180339;
+                    ux = (float) Math.cos(angle);
+                    uy = (float) Math.sin(angle);
+                } else {
+                    ux = dx / d;
+                    uy = dy / d;
+                }
+                if (a.parent != null && a != draggedNode) {
+                    a.vx += ux * force;
+                    a.vy += uy * force;
+                }
+                if (b.parent != null && b != draggedNode) {
+                    b.vx -= ux * force;
+                    b.vy -= uy * force;
+                }
+            }
+        }
+
+        float damp = (float) Math.pow(DAMPING, step);
+        float maxSpeed = 0f;
+        for (int i = 0; i < n; i++) {
+            Node node = visibleNodes.get(i);
+            if (node.parent == null || node == draggedNode) {
+                node.vx = 0f;
+                node.vy = 0f;
+                continue;
+            }
+            node.vx *= damp;
+            node.vy *= damp;
+            node.x += node.vx * step;
+            node.y += node.vy * step;
+            float speed = Math.abs(node.vx) + Math.abs(node.vy);
+            if (speed > maxSpeed) {
+                maxSpeed = speed;
+            }
+        }
+        return maxSpeed > SETTLE_EPSILON;
+    }
+
     @Override
     public boolean onTouchEvent(@NonNull MotionEvent event) {
         gestureDetector.onTouchEvent(event);
@@ -1470,7 +1623,7 @@ public class KnowledgeMapView extends View {
                     draggedNode.y += dy / scaleFactor;
                     draggedNode.vx = 0f;
                     draggedNode.vy = 0f;
-                    invalidate();
+                    wakeSimulation();
                 } else if (isMapDragging) {
                     offsetX += dx;
                     offsetY += dy;
@@ -1486,7 +1639,8 @@ public class KnowledgeMapView extends View {
                 if (layoutMode == LAYOUT_GLOBE_3D) {
                     postInvalidateOnAnimation(); // Let inertia glide smoothly and sleep
                 } else if (draggedNode != null) {
-                    invalidate();
+                    draggedNode = null;
+                    wakeSimulation();
                 }
                 pressedNode = null;
                 draggedNode = null;
@@ -1732,6 +1886,8 @@ public class KnowledgeMapView extends View {
     public static class Node {
         public Topic topic;
         public float x, y, vx, vy;
+        public float homeX, homeY, restLinkLen;
+        public boolean hasHome = false;
         public float gx, gy, gz, globeShell = 1f;
         public float screenX, screenY, screenZ, screenScale = 1f;
         public int depth = 0;
