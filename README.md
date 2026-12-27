@@ -1,78 +1,86 @@
 # Knowledge Atlas
 
-Knowledge Atlas is a personal knowledge management and learning app for Android. It replaces flat note lists with an interactive, spatial knowledge map so you can connect ideas, import structured roadmaps, study with flashcards and quizzes, track focus sessions, and review progress from one place.
+**Knowledge Atlas** is an Android learning and study companion that turns messy notes and long reading lists into interactive, visual knowledge maps. Instead of scrolling through flat folders, you can see how every topic connects, import full learning roadmaps, track what you've mastered, and study with built-in flashcards, quizzes, and a focus timer — all working offline on your phone.
+
+> **Latest Release:** [Download Knowledge Atlas v2.0.0](https://github.com/Legend999N/KnowledgeAtlas/releases/tag/v2.0.0) (Android 7.0+)
 
 ---
 
-## Highlights (v2.0.0)
+## What It's For
 
-### Interactive Knowledge Map, Per-Root Sessions & 3D Globe
-Opening the app after a cold-start splash lands directly on the map (returning from Recents or the launcher skips the splash immediately), powered by a custom GPU-accelerated Canvas view (`KnowledgeMapView`):
-- **Isolated per-root map sessions:** Switch cleanly between independent root roadmaps via top session chips (plus **+ New Map** and **Delete Current Map**) so multiple maps never overlap; each session remembers its own layout mode, collapsed branches, and camera zoom/position.
-- **3 interactive view modes:**
-  - **Radial (Concentric + Elastic Physics):** Non-overlapping sector-weighted concentric rings paired with live spring physics — dragging any node stretches its children, flexes its parent, nudges nearby nodes aside, and springs smoothly back on release.
-  - **Roadmap Spine:** Root-at-top `roadmap.sh`-style vertical spine layout sorted by `orderIndex` with horizontal elbows and readable initial zoom.
-  - **3D Globe Explore:** Pure-Canvas 3D sphere with Fibonacci branch distribution, wireframe rings, 1-finger orbit + inertia, pinch-to-zoom, Z-sorted depth fade, back-hemisphere label hiding, tap-to-spin-front, and collapse badges.
-- **Corner minimap & readability:** Rounded bottom-left minimap appears automatically in 2D modes when zoomed/panned beyond the viewport, paired with 2-line label wrapping, collapsible branches (`−` / `+N` badges, auto-collapsing maps with 20+ topics), and color-blind-safe priority badges (`★`, `◆`, `○`).
-- **First-time example map & smooth gestures:** New accounts start with a 3-level onboarding tree; supports focal-point pinch zoom, double-tap to focus/fit, **Recenter**, dismissible gesture hint, and long-press quick-action sheets.
+Whether you're teaching yourself software development, preparing for exams, or organizing a personal hobby, Knowledge Atlas helps you answer three questions at a glance:
+1. **What should I learn next?** — See your whole subject as a connected map or step-by-step roadmap, marked with recommended, alternative, and optional topics.
+2. **Where did I put my notes and links?** — Keep summaries, checklists, web links, PDFs, and images attached directly to each topic.
+3. **How much do I actually remember?** — Review due flashcards, test yourself with quick quizzes, run focused study sessions, and watch your mastery grow.
+
+---
+
+## Key Features
+
+### Interactive Knowledge Maps
+- **Multiple maps without clutter:** Keep each major subject (for example, *Backend*, *DSA*, or *Exam Prep*) in its own separate map session. Switch between them in one tap from the top bar, and each map remembers your preferred layout, zoom position, and expanded branches.
+- **Three ways to explore your map:**
+  - **Radial View:** Clean concentric rings that spring and move when you drag a topic — pulling a branch stretches its subtopics, nudges nearby topics aside, and bounces smoothly back into place when you let go.
+  - **Roadmap View:** A top-to-bottom structured spine laid out like a learning roadmap, making it easy to follow subjects in order.
+  - **3D Globe View:** Spin your entire map as an interactive 3D sphere — drag to orbit, pinch to zoom, tap a topic on the back to rotate it to the front, and double-tap or tap again to open it.
+- **Built for big roadmaps:** Collapse or expand any branch with `−` / `+` badges (large maps with 20+ topics automatically collapse deeper branches on first open), read long titles across two wrapped lines, and use the automatic corner **minimap** whenever you zoom or pan past the screen edge.
+- **Clear visual progress:** Every node displays a completion ring, percentage, or checkmark, plus optional priority badges (**★ Recommended**, **◆ Alternative**, **○ Optional**).
+- **Fast gestures & starter map:** Pinch to zoom, double-tap to focus or fit the map, tap **Recenter** to snap back, and press-and-hold any topic for quick actions (Open, Add Child, Mark Learned, Edit, Export, or Delete). First-time accounts start with a small example map so you can try everything right away.
+- **Instant resume:** Returning to an already-open app from Recents, the launcher, or a reminder takes you straight back in without replaying the splash screen.
 
 ### Roadmap Import, Export & Sharing
-- **Direct `roadmap.sh` PDF conversion (offline, on-device):** Upload any vector PDF downloaded from `roadmap.sh` via `OpenDocument` — parses PDF streams, `ToUnicode` CMaps, color-coded section/subtopic boxes, priority badges (purple/green/grey), group containers, and connector paths directly on-device with zero external libraries or API keys. Falls back to font-size heading extraction for regular text PDFs.
-- **Starter templates & `.atlas.json` import:** Also import offline bundled templates (*Backend Developer*, *Frontend Developer*, *Android Developer*, *Data Structures & Algorithms*) or any `.atlas.json` / `.json` file.
-- **Editable preview tree:** Expand/collapse branches, check/uncheck subtrees, rename nodes or change priorities inline, and automatically merge duplicates under existing topics before importing.
-- **Backup & sharing:** Export the full atlas or any single branch as versioned `.atlas.json` or nested Markdown (`.md`) via `CreateDocument`, or share directly via a scoped `FileProvider` (`files/exports/`).
+- **Convert `roadmap.sh` PDFs offline:** Pick a PDF downloaded from [roadmap.sh](https://roadmap.sh) and Knowledge Atlas turns its sections, subtopics, connections, and priority markers into an editable knowledge map right on your phone — no internet, no AI service, and no API key required. Regular text-based PDFs also import using their headings.
+- **Ready-made starter roadmaps:** Start instantly from four built-in templates: **Backend Developer**, **Frontend Developer**, **Android Developer**, and **Data Structures & Algorithms**.
+- **Preview before importing:** Expand or collapse sections, uncheck topics you don't need, rename items, adjust priorities, and merge neatly into existing maps without creating duplicates.
+- **Backup & share:** Export your full atlas or any single branch as a shareable `.atlas.json` backup or a clean Markdown (`.md`) outline.
 
-### Active Study Tools
-- **Interactive Markdown notes & checklists:** Renders headings (`#`/`##`/`###`), clickable `- [ ]` / `- [x]` checklists persisted straight back to Room, bullets, inline `**bold**` / `` `code` ``, and fenced code blocks — using pure Android views with no `WebView`.
-- **Rich web-link cards:** Parses URLs in the *Resources* tab into styled link cards with domain badges, clean titles, and **Open** / **Copy** actions alongside local PDF/image attachments.
-- **Spaced repetition flashcards (SM-2 lite):** Dedicated `FlashcardsActivity` with per-topic and global due queues, flip animation (respecting animator settings), auto-generation from notes/subtopics, CRUD management, and *Again / Hard / Good / Easy* scheduling.
-- **Topic-linked Focus Timer (Pomodoro):** Bottom-sheet timer with customizable Settings presets (`15/3`, `25/5`, `45/10`, `50/10`) persisted via `SystemClock.elapsedRealtime()`; plays an alarm chime + vibration on completion, fires via `AlarmManager` with a high-priority notification in the background, logs minutes exactly once into Room, and surfaces totals in *Progress*.
-- **Quick self-check quizzes:** Author 2–4 option MCQs per topic with explanations, instant feedback, score summary, and a one-tap **Mark 100% Learned** prompt on scores of 80% or higher.
-- **Home-screen widget:** Adaptive light/dark `ContinueLearningWidgetProvider` showing the next *Continue Learning* topic, progress bar, and streak with a 1-tap deep link to `TopicDetailActivity`.
-- **Opt-in daily study reminders:** Disabled by default in *Settings*; uses `AlarmManager` (`setExactAndAllowWhileIdle` with `setAndAllowWhileIdle` fallback) plus boot/time-change rescheduling, an optional *"Skip if I already studied today"* toggle, and a **Send Test** button.
+### Built-In Study Tools
+- **Notes with clickable checklists:** Write structured notes with headings, bullets, bold text, code blocks, and interactive checklists (`- [ ]` / `- [x]`) you can tap right in reading mode.
+- **Link cards & attachments:** Web links added to a topic automatically appear as clean cards with **Open** and **Copy** buttons alongside your local PDF and image attachments.
+- **Spaced repetition flashcards:** Flip through flashcards per topic or across a single global *Due* queue, rate each card (*Again*, *Hard*, *Good*, *Easy*) so harder cards return sooner, and auto-generate cards from your notes and subtopics.
+- **Topic-linked Focus Timer:** Run Pomodoro sessions right inside any topic with four presets in Settings (**15/3**, **25/5**, **45/10**, or **50/10** minutes). Plays a chime and vibrates when time is up — even if the app is minimized or your screen is locked — and logs your study minutes automatically.
+- **Self-check quizzes:** Create multiple-choice questions (2–4 options with explanations) for any topic. Scoring 80% or higher offers a one-tap option to mark the topic complete.
+- **Home-screen widget:** Add the *Continue Learning* widget to your phone's home screen to see your next topic, progress bar, and current streak — and tap it to jump straight back in.
+- **Optional daily study reminders:** Off by default. Pick your reminder time, choose whether to skip days you've already studied, and tap **Send Test** in Settings to verify notifications and sound right away.
 
-### Topic Management, Search & Dashboard
-- **Hierarchical topics & safe deletion:** Arbitrary parent-child depth with cycle prevention; deleting reparents direct children, cleans up unreferenced attachments, and removes associated flashcards/quizzes.
-- **Home branch rollups & *Continue Learning*:** Root cards compute true subtree descendant counts and rolled-up average progress.
-- **Progress, study rhythm & milestones:** Animated mastery bar, calm per-user study streak tracker, total focus minutes, and 4 milestone cards (*First Step*, *First Mastery*, *Momentum*, *Branch Complete*).
-- **Smarter search & 3D card dashboard:** Live search across titles/descriptions/notes with filter chips, plus `ViewPager2` study cards with **+10%** / **Complete** actions.
+### Progress, Search & Navigation
+- **Home:** See each roadmap as a summary card with rolled-up completion progress across all subtopics, plus a *Continue Learning* shortcut.
+- **Search:** Filter across topic titles, descriptions, and notes in real time with quick status chips.
+- **Dashboard (Cards):** Swipe through topics as study cards from the side menu, with quick **+10%** and **Complete** buttons.
+- **Progress & Streaks:** Track your overall mastery bar, total focused minutes, calm daily study streaks, and four milestone badges (*First Step*, *First Mastery*, *Momentum*, and *Branch Complete*).
+- **Favorites & Safe Editing:** Star important topics, nest subtopics as deeply as you like, and delete topics safely (subtopics automatically move up one level so you never lose your work).
 
-### Profile, Settings, Authentication & Visual Polish
-- **Overhauled Profile & Settings:** Initials avatar fallback, email-verified pill, 6-metric learning snapshot, shortcuts, password reset, live System/Light/Dark + dual-dot theme swatches, map preference toggles, focus presets, storage usage + export cache cleanup, and confirmed destructive actions.
-- **Firebase Auth + Credential Manager:** Email/password sign-in and registration (email verification & password reset) plus native **Sign in with Google**.
-- **5 WCAG-checked themes (Light & Dark):** Neon, Ocean, Forest, Sunset, and Royal palettes with dedicated toolbar popup overlays (`ThemeOverlay.KnowledgeAtlas.Popup`), persisted night mode, dynamic moon/sun toolbar icons, and crisp full-resolution `drawable-nodpi/logo.png` + lossless adaptive launcher icons.
-
----
-
-## Technical Architecture
-
-- **Language & SDK:** Java 11, Android SDK (`minSdk = 24`, `targetSdk = 36`, `compileSdk = 36.1`).
-- **Persistence:** Room `2.6.1` (SQLite, DB version `8`) with explicit non-destructive migrations (`MIGRATION_4_5`, `MIGRATION_5_6`, `MIGRATION_6_7`, `MIGRATION_7_8`) and exported schemas under `app/schemas/` (`5.json`–`8.json`).
-- **Background & Alarms:** `AlarmManager` with `BroadcastReceiver`s (`StudyReminderReceiver`, `FocusTimerReceiver`) for timely daily reminders and background focus timer alerts, plus AndroidX `WorkManager` (`work-runtime:2.10.0`) compatibility fallback.
-- **Authentication:** Firebase Authentication (BoM `34.15.0`) + AndroidX Credential Manager (`1.5.0`) + Google ID (`1.2.1`).
-- **UI & Architecture:** Material Design 3 (`1.14.0`), `ViewPager2`, `BottomSheetDialog`, `MenuProvider`, `AppWidgetProvider`, shared `dimens.xml` 8dp tokens, and thread-safe `AppExecutors`.
-- **Testing:** Dependency-free JVM unit tests in `app/src/test/` covering `AttachmentUtils`, `StudyTracker`, `RoadmapJsonUtils`, `RoadmapPdfParser`, `ExportUtils`, `NotesMarkdownUtils`, `FlashcardScheduler`, `FocusTimerHelper`, `QuizScoringUtils`, `StudyReminderScheduler`, and `MapLayoutMath`.
+### Personalization, Accounts & Privacy
+- **5 themes in Light & Dark mode:** Switch between **Neon**, **Ocean**, **Forest**, **Sunset**, and **Royal** palettes with live previews in Settings, plus System/Light/Dark appearance modes.
+- **Redesigned Profile & Settings:** View your initials avatar or local profile photo, email verification status, and a 6-metric learning snapshot; manage theme colors, map display toggles, focus timer presets, reminders, local storage usage, export cache cleanup, password reset, and account deletion in one place.
+- **Private & offline-first:** Sign in with Email/Password or Google. Your maps, notes, flashcards, quizzes, attachments, and profile photo stay stored locally on your device and separated per account.
 
 ---
 
-## Security & Data Privacy
+## Install the App
 
-- **Per-user isolation:** Room queries for topics, flashcards, and quiz questions filter by Firebase UID; profile photos are stored locally per user (`profile_<uid>.jpg`) outside `FileProvider`'s exposed directories.
-- **Scoped file sharing:** `file_paths.xml` exposes only `files/attachments/` and `files/exports/`, and canonical path checks block traversal outside those directories.
-- **Tracked secrets avoided:** `app/google-services.json`, keystores, and `.idea/` are excluded via `.gitignore`; use `app/google-services.json.example` as a template.
+1. Open the [Releases page](https://github.com/Legend999N/KnowledgeAtlas/releases/tag/v2.0.0) and download `app-debug.apk`.
+2. Open the downloaded file on your Android device (Android 7.0 or newer) and allow installation if prompted.
+3. Sign in with **Google** or create an account with **Email & Password** — your interactive sample map will be waiting.
+
+*(Optional: On Android 12+, allow **Alarms & reminders** in App Info if you want exact-minute delivery for daily reminders and the Focus Timer.)*
 
 ---
 
-## Setup & Local Build
+## For Developers (Build from Source)
 
+- **Stack:** Java 11, Android SDK (`minSdk 24`, `targetSdk 36`), Material Design 3, Room (local SQLite), WorkManager, AlarmManager, Firebase Authentication + Google Credential Manager, and pure-JVM unit tests (39 passing tests).
+- **Secrets kept out of git:** `app/google-services.json`, keystores, and IDE files are ignored; copy `app/google-services.json.example` as a reference.
+
+### Local Build Steps
 1. Clone the repository.
-2. Create a Firebase project with **Email/Password** and **Google** sign-in enabled, register Android package `io.github.legend999n.knowledgeatlas` (with your debug/release SHA-1), and download `google-services.json` into `app/google-services.json` (see `app/google-services.json.example` for the expected shape).
-3. Open the project in Android Studio and run **Sync Project with Gradle Files**.
-4. Build and run tests:
+2. Create a Firebase project with **Email/Password** and **Google** sign-in enabled, register Android package `io.github.legend999n.knowledgeatlas` (with your SHA-1 fingerprint), and place the downloaded file at `app/google-services.json`.
+3. Open the project in Android Studio and sync Gradle.
+4. Build and run unit tests:
    ```bash
    ./gradlew testDebugUnitTest assembleDebug
    ```
-5. Install on an Android device or emulator running API 24+.
+5. Install on a device or emulator running Android 7.0 (API 24) or higher.
 
 ---
 
