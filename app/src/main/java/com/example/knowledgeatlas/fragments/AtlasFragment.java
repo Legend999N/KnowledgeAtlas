@@ -36,6 +36,7 @@ import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
 import com.example.knowledgeatlas.utils.ExportUtils;
+import com.example.knowledgeatlas.utils.MotionUtils;
 import com.example.knowledgeatlas.utils.StudyTracker;
 import com.example.knowledgeatlas.views.KnowledgeMapView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -164,7 +165,9 @@ public class AtlasFragment extends Fragment {
 
         fabRecenter.setOnClickListener(v -> mapView.recenterView());
 
-        view.findViewById(R.id.fab_add_node).setOnClickListener(v -> {
+        View fabAdd = view.findViewById(R.id.fab_add_node);
+        MotionUtils.attachPressFeedback(fabRecenter, fabAdd, chipLayoutToggle, chipToggleBranches);
+        fabAdd.setOnClickListener(v -> {
             if (getActivity() == null) return;
             Intent intent = new Intent(getActivity(), AddTopicActivity.class);
             // Add inside the active root session by default so topics stay organized in that map
@@ -218,15 +221,18 @@ public class AtlasFragment extends Fragment {
         SharedPreferences prefs = context.getSharedPreferences(PREF_ATLAS, Context.MODE_PRIVATE);
         if (!prefs.getBoolean(KEY_GESTURE_HINT_DISMISSED, false)) {
             cardHint.setVisibility(View.VISIBLE);
+            MotionUtils.animateFadeRiseIn(cardHint, 180L);
         }
         root.findViewById(R.id.button_dismiss_hint).setOnClickListener(v -> {
             prefs.edit().putBoolean(KEY_GESTURE_HINT_DISMISSED, true).apply();
             cardHint.animate()
                     .alpha(0f)
+                    .translationY(16f)
                     .setDuration(180L)
                     .withEndAction(() -> {
                         if (cardHint != null) {
                             cardHint.setVisibility(View.GONE);
+                            cardHint.setTranslationY(0f);
                         }
                     })
                     .start();

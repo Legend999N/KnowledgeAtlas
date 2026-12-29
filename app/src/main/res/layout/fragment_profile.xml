@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="?android:attr/windowBackground"
     android:clipToPadding="false"
-    android:paddingBottom="@dimen/space_lg">
+    android:paddingBottom="@dimen/space_xl">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,12 +15,12 @@
 
         <!-- Hero Profile Card -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_profile_hero"
+            style="@style/SoftCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="?attr/colorSurface"
             app:cardCornerRadius="@dimen/radius_xl"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="@dimen/stroke_subtle">
+            app:cardElevation="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -31,28 +31,28 @@
 
                 <FrameLayout
                     android:id="@+id/container_avatar"
-                    android:layout_width="104dp"
-                    android:layout_height="104dp"
+                    android:layout_width="100dp"
+                    android:layout_height="100dp"
                     android:clickable="true"
                     android:contentDescription="@string/cd_profile_photo"
                     android:focusable="true">
 
                     <TextView
                         android:id="@+id/text_profile_initials"
-                        android:layout_width="96dp"
-                        android:layout_height="96dp"
+                        android:layout_width="92dp"
+                        android:layout_height="92dp"
                         android:layout_gravity="center"
                         android:background="@drawable/bg_initials_circle"
                         android:gravity="center"
                         android:text="KA"
                         android:textColor="?attr/colorOnPrimary"
-                        android:textSize="32sp"
+                        android:textSize="30sp"
                         android:textStyle="bold" />
 
                     <com.google.android.material.imageview.ShapeableImageView
                         android:id="@+id/image_profile"
-                        android:layout_width="96dp"
-                        android:layout_height="96dp"
+                        android:layout_width="92dp"
+                        android:layout_height="92dp"
                         android:layout_gravity="center"
                         android:contentDescription="@string/cd_profile_photo"
                         android:scaleType="centerCrop"
@@ -62,8 +62,8 @@
                         app:strokeWidth="@dimen/stroke_accent" />
 
                     <ImageView
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
                         android:layout_gravity="bottom|end"
                         android:background="@drawable/bg_initials_circle"
                         android:contentDescription="Change profile photo"
@@ -95,9 +95,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_xs"
-                    android:background="?attr/colorSurfaceVariant"
-                    android:paddingHorizontal="@dimen/space_sm"
-                    android:paddingVertical="3dp"
+                    android:background="@drawable/bg_soft_pill"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -139,255 +139,249 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_xs"
             android:layout_marginTop="@dimen/space_lg"
             android:layout_marginBottom="@dimen/space_sm"
             android:text="LEARNING SNAPSHOT"
             android:textAppearance="@style/TextAppearance.KnowledgeAtlas.SectionLabel" />
 
-        <!-- Row 1: Topics Created / Completed & Mastery -->
-        <LinearLayout
+        <!-- Single clean 3x2 tonal stat grid (far less cluttered than 6 separate bordered boxes) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_profile_snapshot"
+            style="@style/SoftCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            app:cardCornerRadius="@dimen/radius_xl">
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/space_xs"
-                android:layout_weight="1"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="@dimen/radius_lg"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="@dimen/stroke_subtle">
+                android:orientation="vertical"
+                android:paddingVertical="@dimen/space_sm">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/space_md">
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/stat_topics_created"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:text="0"
-                        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.StatValue"
-                        android:textColor="?attr/colorPrimary" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/space_md"
+                        android:paddingVertical="@dimen/space_sm">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                        <TextView
+                            android:id="@+id/stat_topics_created"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:text="0"
+                            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.StatValue"
+                            android:textColor="?attr/colorPrimary"
+                            android:textSize="26sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Topics Created"
+                            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginVertical="@dimen/space_sm"
+                        android:background="?attr/colorSurfaceVariant" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Topics Created"
-                        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/space_md"
+                        android:paddingVertical="@dimen/space_sm">
+
+                        <TextView
+                            android:id="@+id/stat_topics_completed"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:text="0"
+                            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.StatValue"
+                            android:textColor="?attr/colorSecondary"
+                            android:textSize="26sp" />
+
+                        <TextView
+                            android:id="@+id/stat_mastery_caption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Completed • 0%"
+                            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
+                    </LinearLayout>
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_xs"
-                android:layout_weight="1"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="@dimen/radius_lg"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="@dimen/stroke_subtle">
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginHorizontal="@dimen/space_md"
+                    android:background="?attr/colorSurfaceVariant" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/space_md">
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/stat_topics_completed"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:text="0"
-                        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.StatValue"
-                        android:textColor="?attr/colorSecondary" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/space_md"
+                        android:paddingVertical="@dimen/space_sm">
 
-                    <TextView
-                        android:id="@+id/stat_mastery_caption"
-                        android:layout_width="wrap_content"
+                        <TextView
+                            android:id="@+id/stat_streak"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:text="0d"
+                            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.StatValue"
+                            android:textColor="?attr/colorPrimary"
+                            android:textSize="26sp" />
+
+                        <TextView
+                            android:id="@+id/stat_best_streak"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Streak • Best 0d"
+                            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginVertical="@dimen/space_sm"
+                        android:background="?attr/colorSurfaceVariant" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Completed • 0%"
-                        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/space_md"
+                        android:paddingVertical="@dimen/space_sm">
+
+                        <TextView
+                            android:id="@+id/stat_focus_time"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:text="0m"
+                            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.StatValue"
+                            android:textColor="?attr/colorSecondary"
+                            android:textSize="26sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Focus Time"
+                            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
+                    </LinearLayout>
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
 
-        <!-- Row 2: Streak / Focus Time -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_sm"
-            android:orientation="horizontal">
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/space_xs"
-                android:layout_weight="1"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="@dimen/radius_lg"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="@dimen/stroke_subtle">
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginHorizontal="@dimen/space_md"
+                    android:background="?attr/colorSurfaceVariant" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/space_md">
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/stat_streak"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:id="@+id/card_stat_flashcards"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:text="0d"
-                        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.StatValue"
-                        android:textColor="?attr/colorPrimary" />
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/space_md"
+                        android:paddingVertical="@dimen/space_sm">
 
-                    <TextView
-                        android:id="@+id/stat_best_streak"
-                        android:layout_width="wrap_content"
+                        <TextView
+                            android:id="@+id/stat_flashcards_due"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:text="0"
+                            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.StatValue"
+                            android:textColor="?attr/colorPrimary"
+                            android:textSize="26sp" />
+
+                        <TextView
+                            android:id="@+id/stat_flashcards_caption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Cards Due (0 total)"
+                            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginVertical="@dimen/space_sm"
+                        android:background="?attr/colorSurfaceVariant" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Streak • Best 0d"
-                        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="@dimen/space_md"
+                        android:paddingVertical="@dimen/space_sm">
+
+                        <TextView
+                            android:id="@+id/stat_quiz_questions"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:text="0"
+                            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.StatValue"
+                            android:textColor="?attr/colorSecondary"
+                            android:textSize="26sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Quiz Questions"
+                            android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
+                    </LinearLayout>
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_xs"
-                android:layout_weight="1"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="@dimen/radius_lg"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="@dimen/stroke_subtle">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/space_md">
-
-                    <TextView
-                        android:id="@+id/stat_focus_time"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:text="0m"
-                        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.StatValue"
-                        android:textColor="?attr/colorSecondary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Focus Time"
-                        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
-
-        <!-- Row 3: Flashcards Due / Quiz Questions -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_sm"
-            android:orientation="horizontal">
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_stat_flashcards"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/space_xs"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="@dimen/radius_lg"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="@dimen/stroke_subtle">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/space_md">
-
-                    <TextView
-                        android:id="@+id/stat_flashcards_due"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:text="0"
-                        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.StatValue"
-                        android:textColor="?attr/colorPrimary" />
-
-                    <TextView
-                        android:id="@+id/stat_flashcards_caption"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Cards Due (0 total)"
-                        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_xs"
-                android:layout_weight="1"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="@dimen/radius_lg"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="@dimen/stroke_subtle">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/space_md">
-
-                    <TextView
-                        android:id="@+id/stat_quiz_questions"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:text="0"
-                        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.StatValue"
-                        android:textColor="?attr/colorSecondary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Quiz Questions"
-                        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Quick Actions Card -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_xs"
             android:layout_marginTop="@dimen/space_lg"
             android:layout_marginBottom="@dimen/space_sm"
             android:text="QUICK ACTIONS"
             android:textAppearance="@style/TextAppearance.KnowledgeAtlas.SectionLabel" />
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_profile_actions"
+            style="@style/SoftCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="?attr/colorSurface"
-            app:cardCornerRadius="@dimen/radius_lg"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="@dimen/stroke_subtle">
+            app:cardCornerRadius="@dimen/radius_xl">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -451,6 +445,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_xs"
             android:layout_marginTop="@dimen/space_lg"
             android:layout_marginBottom="@dimen/space_sm"
             android:text="ACCOUNT"
@@ -458,12 +453,10 @@
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_stats"
+            style="@style/SoftCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="?attr/colorSurface"
-            app:cardCornerRadius="@dimen/radius_lg"
-            app:strokeColor="?attr/colorOutline"
-            app:strokeWidth="@dimen/stroke_subtle">
+            app:cardCornerRadius="@dimen/radius_xl">
 
             <LinearLayout
                 android:layout_width="match_parent"

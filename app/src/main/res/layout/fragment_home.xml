@@ -8,26 +8,23 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?android:attr/windowBackground">
+        android:background="?android:attr/windowBackground"
+        app:elevation="0dp">
 
         <LinearLayout
+            android:id="@+id/container_home_hero"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/space_lg"
+            android:paddingHorizontal="@dimen/space_lg"
+            android:paddingTop="@dimen/space_lg"
+            android:paddingBottom="@dimen/space_sm"
             app:layout_scrollFlags="scroll|enterAlways">
-
-            <ImageView
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:contentDescription="@string/app_name"
-                android:src="@drawable/logo" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md"
-                android:text="Welcome to your Atlas"
+                android:text="Your Learning Spaces"
                 android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Headline"
                 android:textSize="26sp" />
 
@@ -35,11 +32,12 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_xs"
-                android:text="Explore and expand your knowledge universe."
+                android:text="Pick up where you left off or explore a roadmap."
                 android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_continue_learning"
+                style="@style/SoftCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_md"
@@ -47,11 +45,8 @@
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
                 android:visibility="gone"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="@dimen/radius_lg"
-                app:cardElevation="2dp"
-                app:strokeColor="?attr/colorSecondary"
-                app:strokeWidth="@dimen/stroke_subtle">
+                app:cardCornerRadius="@dimen/radius_xl"
+                app:cardElevation="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -62,14 +57,18 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:background="@drawable/bg_soft_pill"
+                        android:paddingHorizontal="@dimen/space_sm"
+                        android:paddingVertical="3dp"
                         android:text="CONTINUE LEARNING"
-                        android:textAppearance="@style/TextAppearance.KnowledgeAtlas.SectionLabel"
-                        android:textColor="?attr/colorSecondary" />
+                        android:textColor="?attr/colorSecondary"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_xs"
+                        android:layout_marginTop="@dimen/space_sm"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -89,7 +88,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="@dimen/space_sm"
+                            android:fontFeatureSettings="tnum"
                             android:textColor="?attr/colorSecondary"
+                            android:textSize="15sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -97,9 +98,10 @@
                         android:id="@+id/progress_continue"
                         style="@android:style/Widget.ProgressBar.Horizontal"
                         android:layout_width="match_parent"
-                        android:layout_height="6dp"
+                        android:layout_height="7dp"
                         android:layout_marginTop="@dimen/space_sm"
                         android:max="100"
+                        android:progressDrawable="@drawable/bg_progress_rounded"
                         android:progressTint="?attr/colorSecondary" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -112,8 +114,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingTop="@dimen/space_sm"
-        android:paddingBottom="@dimen/space_lg"
+        android:paddingTop="@dimen/space_xs"
+        android:paddingBottom="@dimen/space_xl"
         app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
     <LinearLayout
@@ -126,9 +128,19 @@
         android:visibility="gone"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="@drawable/bg_icon_pill"
+            android:contentDescription="@string/app_name"
+            android:padding="14dp"
+            android:src="@drawable/ic_atlas"
+            app:tint="?attr/colorPrimary" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
             android:text="Start your Knowledge Atlas"
             android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Headline"
             android:textSize="20sp" />
@@ -136,9 +148,9 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_sm"
+            android:layout_marginTop="@dimen/space_xs"
             android:gravity="center"
-            android:text="Create your first topic to organize notes, resources, and learning progress."
+            android:text="Create your first topic or import a roadmap to begin mapping ideas."
             android:textAppearance="@style/TextAppearance.KnowledgeAtlas.Caption" />
 
         <com.google.android.material.button.MaterialButton

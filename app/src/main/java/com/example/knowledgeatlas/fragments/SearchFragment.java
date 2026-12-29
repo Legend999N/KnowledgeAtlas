@@ -23,6 +23,7 @@ import com.example.knowledgeatlas.adapters.TopicAdapter;
 import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
+import com.example.knowledgeatlas.utils.MotionUtils;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.search.SearchBar;
 import com.google.android.material.search.SearchView;
@@ -50,6 +51,7 @@ public class SearchFragment extends Fragment {
     private List<Topic> allTopics = new ArrayList<>();
     private String currentQuery = "";
     private int currentFilter = FILTER_ALL;
+    private boolean hasStaggeredList = false;
 
     @Nullable
     @Override
@@ -192,6 +194,10 @@ public class SearchFragment extends Fragment {
                 : "No topics match your search or filter.";
         if (resultsRecyclerView != null) {
             resultsRecyclerView.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+            if (!isEmpty && !hasStaggeredList) {
+                MotionUtils.scheduleListStagger(resultsRecyclerView);
+                hasStaggeredList = true;
+            }
         }
         if (emptyText != null) {
             emptyText.setText(message);

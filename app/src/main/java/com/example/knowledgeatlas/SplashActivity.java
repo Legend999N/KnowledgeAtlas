@@ -4,8 +4,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.animation.Animation;
-import android.view.animation.AnimationUtils;
 import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -69,11 +67,21 @@ public class SplashActivity extends AppCompatActivity {
 
         ImageView logo = findViewById(R.id.logo);
 
-        Animation fadeIn = AnimationUtils.loadAnimation(this, android.R.anim.fade_in);
-        fadeIn.setDuration(1500);
-        logo.startAnimation(fadeIn);
-
-        handler.postDelayed(navigateRunnable, 2000);
+        if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            logo.setAlpha(0f);
+            logo.setScaleX(0.90f);
+            logo.setScaleY(0.90f);
+            logo.animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(680L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                    .start();
+            handler.postDelayed(navigateRunnable, 1300L);
+        } else {
+            handler.postDelayed(navigateRunnable, 400L);
+        }
     }
 
     @Override

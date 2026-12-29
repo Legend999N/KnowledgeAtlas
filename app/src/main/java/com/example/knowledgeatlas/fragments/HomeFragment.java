@@ -24,6 +24,7 @@ import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.models.Category;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
+import com.example.knowledgeatlas.utils.MotionUtils;
 import com.example.knowledgeatlas.utils.StudyTracker;
 import com.google.firebase.auth.FirebaseAuth;
 
@@ -38,6 +39,7 @@ public class HomeFragment extends Fragment {
     private TextView continueTitle;
     private TextView continuePercent;
     private ProgressBar continueProgress;
+    private boolean hasAnimatedEntrance = false;
 
     @Nullable
     @Override
@@ -51,11 +53,14 @@ public class HomeFragment extends Fragment {
         continueProgress = view.findViewById(R.id.progress_continue);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-        view.findViewById(R.id.button_home_create_first).setOnClickListener(v -> {
+        View btnCreate = view.findViewById(R.id.button_home_create_first);
+        View btnImport = view.findViewById(R.id.button_home_import_roadmap);
+        MotionUtils.attachPressFeedback(continueCard, btnCreate, btnImport);
+        btnCreate.setOnClickListener(v -> {
             if (getActivity() == null) return;
             startActivity(new Intent(getActivity(), AddTopicActivity.class));
         });
-        view.findViewById(R.id.button_home_import_roadmap).setOnClickListener(v -> {
+        btnImport.setOnClickListener(v -> {
             if (getActivity() == null) return;
             startActivity(new Intent(getActivity(), ImportRoadmapActivity.class));
         });
@@ -103,8 +108,11 @@ public class HomeFragment extends Fragment {
                     int pct = continueTopic.isCompleted ? 100 : Math.max(0, Math.min(100, continueTopic.progress));
                     continueTitle.setText(continueTopic.title);
                     continuePercent.setText(pct + "%");
-                    continueProgress.setProgress(pct);
-                    continueCard.setVisibility(View.VISIBLE);
+                    if (continueCard.getVisibility() != View.VISIBLE) {
+                        continueCard.setVisibility(View.VISIBLE);
+                        MotionUtils.animateFadeRiseIn(continueCard, 40L);
+                    }
+                    MotionUtils.animateProgress(continueProgress, pct);
                     continueCard.setOnClickListener(v -> {
                         if (getActivity() == null) return;
                         Intent intent = new Intent(getActivity(), TopicDetailActivity.class);
@@ -118,6 +126,10 @@ public class HomeFragment extends Fragment {
                 if (displayCategories.isEmpty()) {
                     recyclerView.setVisibility(View.GONE);
                     emptyState.setVisibility(View.VISIBLE);
+                    if (!hasAnimatedEntrance) {
+                        MotionUtils.animateFadeRiseIn(emptyState, 60L);
+                        hasAnimatedEntrance = true;
+                    }
                 } else {
                     emptyState.setVisibility(View.GONE);
                     recyclerView.setVisibility(View.VISIBLE);
@@ -128,6 +140,10 @@ public class HomeFragment extends Fragment {
                         startActivity(intent);
                     });
                     recyclerView.setAdapter(adapter);
+                    if (!hasAnimatedEntrance) {
+                        MotionUtils.scheduleListStagger(recyclerView);
+                        hasAnimatedEntrance = true;
+                    }
                 }
             });
         });

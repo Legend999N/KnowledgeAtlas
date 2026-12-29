@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.knowledgeatlas.R;
 import com.example.knowledgeatlas.models.Category;
+import com.example.knowledgeatlas.utils.MotionUtils;
 
 import java.util.List;
 
@@ -48,6 +49,7 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.Catego
                 listener.onCategoryClick(category);
             }
         });
+        MotionUtils.attachPressFeedback(holder.itemView);
     }
 
     @Override

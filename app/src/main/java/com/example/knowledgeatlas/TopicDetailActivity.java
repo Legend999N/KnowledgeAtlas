@@ -231,6 +231,19 @@ public class TopicDetailActivity extends AppCompatActivity implements NotesFragm
             }
         });
         tabLayoutMediator.attach();
+        viewPager.setPageTransformer((page, position) -> {
+            if (!android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                page.setAlpha(1f);
+                page.setScaleX(1f);
+                page.setScaleY(1f);
+                return;
+            }
+            float absPos = Math.abs(position);
+            page.setAlpha(Math.max(0.45f, 1f - absPos * 0.45f));
+            float scale = Math.max(0.96f, 1f - absPos * 0.04f);
+            page.setScaleX(scale);
+            page.setScaleY(scale);
+        });
         if (previousTab > 0 && previousTab < 3) {
             viewPager.setCurrentItem(previousTab, false);
         }

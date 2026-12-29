@@ -31,6 +31,7 @@ import com.example.knowledgeatlas.utils.AppExecutors;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
 import com.example.knowledgeatlas.utils.AuthHelper;
 import com.example.knowledgeatlas.utils.ExportUtils;
+import com.example.knowledgeatlas.utils.MotionUtils;
 import com.example.knowledgeatlas.utils.StudyTracker;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputEditText;
@@ -68,10 +69,17 @@ public class ProfileFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_profile, container, false);
 
         refreshProfileUI(view);
+        MotionUtils.animateFadeRiseIn(view.findViewById(R.id.card_profile_hero), 0L);
+        MotionUtils.animateFadeRiseIn(view.findViewById(R.id.card_profile_snapshot), 50L);
+        MotionUtils.animateFadeRiseIn(view.findViewById(R.id.card_profile_actions), 100L);
+        MotionUtils.animateFadeRiseIn(view.findViewById(R.id.card_stats), 150L);
 
+        View btnEdit = view.findViewById(R.id.button_edit_profile);
+        View btnSettings = view.findViewById(R.id.button_open_settings);
+        MotionUtils.attachPressFeedback(view.findViewById(R.id.container_avatar), btnEdit, btnSettings);
         view.findViewById(R.id.container_avatar).setOnClickListener(v -> pickImageLauncher.launch("image/*"));
-        view.findViewById(R.id.button_edit_profile).setOnClickListener(v -> showEditNameDialog());
-        view.findViewById(R.id.button_open_settings).setOnClickListener(v -> {
+        btnEdit.setOnClickListener(v -> showEditNameDialog());
+        btnSettings.setOnClickListener(v -> {
             if (getActivity() != null) startActivity(new Intent(getActivity(), SettingsActivity.class));
         });
         view.findViewById(R.id.card_stat_flashcards).setOnClickListener(v -> {

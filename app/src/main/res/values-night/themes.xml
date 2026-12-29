@@ -21,6 +21,8 @@
         <item name="colorSurfaceVariant">@color/neutral_dark_surface_variant</item>
         <item name="colorOnSurfaceVariant">@color/neutral_dark_text_secondary</item>
         <item name="colorOutline">@color/neutral_dark_outline</item>
+
+        <item name="android:windowAnimationStyle">@style/WindowAnimations.KnowledgeAtlas</item>
     </style>
 
     <style name="Theme.KnowledgeAtlas" parent="Base.Theme.KnowledgeAtlas" />

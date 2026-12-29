@@ -18,6 +18,7 @@ import com.example.knowledgeatlas.adapters.TopicAdapter;
 import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
+import com.example.knowledgeatlas.utils.MotionUtils;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.ArrayList;
@@ -72,6 +73,7 @@ public class FavoritesFragment extends Fragment {
                         startActivity(intent);
                     });
                     recyclerView.setAdapter(adapter);
+                    MotionUtils.scheduleListStagger(recyclerView);
                 }
             });
         });

@@ -30,6 +30,7 @@ import com.example.knowledgeatlas.fragments.ProgressFragment;
 import com.example.knowledgeatlas.fragments.SearchFragment;
 import com.example.knowledgeatlas.utils.AttachmentUtils;
 import com.example.knowledgeatlas.utils.AuthHelper;
+import com.example.knowledgeatlas.utils.MotionUtils;
 import com.example.knowledgeatlas.utils.ThemeUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.color.MaterialColors;
@@ -44,6 +45,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     private BottomNavigationView bottomNavigationView;
     private TextView toolbarTitle;
     private int appliedTheme;
+    private int currentTabIndex = -1;
     private boolean showingFavorites = false;
 
     @Override
@@ -140,27 +142,36 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     private boolean selectBottomNavItem(int itemId) {
         Fragment selectedFragment = null;
         String title = getString(R.string.app_name);
+        int nextTabIndex = currentTabIndex;
         if (itemId == R.id.nav_home) {
             selectedFragment = new HomeFragment();
             title = "Home";
+            nextTabIndex = 0;
         } else if (itemId == R.id.nav_atlas) {
             selectedFragment = new AtlasFragment();
             title = getString(R.string.app_name);
+            nextTabIndex = 1;
         } else if (itemId == R.id.nav_search) {
             selectedFragment = new SearchFragment();
             title = "Search";
+            nextTabIndex = 2;
         } else if (itemId == R.id.nav_progress) {
             selectedFragment = new ProgressFragment();
             title = "Progress";
+            nextTabIndex = 3;
         } else if (itemId == R.id.nav_profile) {
             selectedFragment = new ProfileFragment();
             title = "Profile";
+            nextTabIndex = 4;
         }
 
         if (selectedFragment != null) {
+            boolean wasDifferentTab = (nextTabIndex != currentTabIndex) || showingFavorites;
+            int prevTabIndex = currentTabIndex;
             showingFavorites = false;
+            currentTabIndex = nextTabIndex;
             if (toolbarTitle != null) {
-                toolbarTitle.setText(title);
+                MotionUtils.animateTitleChange(toolbarTitle, title);
             }
             Menu menu = bottomNavigationView.getMenu();
             menu.setGroupCheckable(0, true, true);
@@ -168,7 +179,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             if (selectedItem != null) {
                 selectedItem.setChecked(true);
             }
-            replaceFragment(selectedFragment);
+            if (wasDifferentTab) {
+                replaceFragment(selectedFragment, prevTabIndex, nextTabIndex);
+            }
         }
         return true;
     }
@@ -226,9 +239,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             showingFavorites = true;
             clearBottomNavSelection();
             if (toolbarTitle != null) {
-                toolbarTitle.setText("Favorites");
+                MotionUtils.animateTitleChange(toolbarTitle, "Favorites");
             }
-            replaceFragment(new FavoritesFragment());
+            replaceFragment(new FavoritesFragment(), -1, -1);
         } else if (id == R.id.nav_statistics) {
             bottomNavigationView.setSelectedItemId(R.id.nav_progress);
         } else if (id == R.id.nav_settings) {
@@ -245,11 +258,19 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         return true;
     }
 
-    private void replaceFragment(Fragment fragment) {
+    private void replaceFragment(Fragment fragment, int fromIndex, int toIndex) {
         if (fragment != null) {
             androidx.fragment.app.FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
             if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
-                tx.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out);
+                if (fromIndex >= 0 && toIndex >= 0 && fromIndex != toIndex) {
+                    if (toIndex > fromIndex) {
+                        tx.setCustomAnimations(R.anim.anim_nav_enter_right, R.anim.anim_nav_exit_left);
+                    } else {
+                        tx.setCustomAnimations(R.anim.anim_nav_enter_left, R.anim.anim_nav_exit_right);
+                    }
+                } else {
+                    tx.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out);
+                }
             }
             tx.replace(R.id.nav_host_fragment, fragment).commit();
         }

@@ -70,12 +70,10 @@
                 android:textAppearance="@style/TextAppearance.KnowledgeAtlas.SectionLabel" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/SoftCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="@dimen/radius_lg"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="@dimen/stroke_subtle">
+                app:cardCornerRadius="@dimen/radius_xl">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -191,12 +189,10 @@
                 android:textAppearance="@style/TextAppearance.KnowledgeAtlas.SectionLabel" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/SoftCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="@dimen/radius_lg"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="@dimen/stroke_subtle">
+                app:cardCornerRadius="@dimen/radius_xl">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -270,12 +266,10 @@
                 android:textAppearance="@style/TextAppearance.KnowledgeAtlas.SectionLabel" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/SoftCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="@dimen/radius_lg"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="@dimen/stroke_subtle">
+                app:cardCornerRadius="@dimen/radius_xl">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -355,12 +349,10 @@
                 android:textAppearance="@style/TextAppearance.KnowledgeAtlas.SectionLabel" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/SoftCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="@dimen/radius_lg"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="@dimen/stroke_subtle">
+                app:cardCornerRadius="@dimen/radius_xl">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -480,12 +472,10 @@
                 android:textAppearance="@style/TextAppearance.KnowledgeAtlas.SectionLabel" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/SoftCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="@dimen/radius_lg"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="@dimen/stroke_subtle">
+                app:cardCornerRadius="@dimen/radius_xl">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -547,12 +537,10 @@
                 android:textAppearance="@style/TextAppearance.KnowledgeAtlas.SectionLabel" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/SoftCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="@dimen/radius_lg"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="@dimen/stroke_subtle">
+                app:cardCornerRadius="@dimen/radius_xl">
 
                 <LinearLayout
                     android:layout_width="match_parent"

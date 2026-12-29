@@ -1,13 +1,10 @@
 package com.example.knowledgeatlas.fragments;
 
-import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -19,6 +16,7 @@ import com.example.knowledgeatlas.R;
 import com.example.knowledgeatlas.database.AppDatabase;
 import com.example.knowledgeatlas.models.Topic;
 import com.example.knowledgeatlas.utils.AppExecutors;
+import com.example.knowledgeatlas.utils.MotionUtils;
 import com.example.knowledgeatlas.utils.StudyTracker;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
@@ -27,10 +25,18 @@ import com.google.firebase.auth.FirebaseAuth;
 import java.util.List;
 
 public class ProgressFragment extends Fragment {
+
+    private boolean hasAnimatedEntrance = false;
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_progress, container, false);
+        MotionUtils.animateFadeRiseIn(view.findViewById(R.id.card_overall), 0L);
+        MotionUtils.animateFadeRiseIn(view.findViewById(R.id.row_progress_counts), 45L);
+        MotionUtils.animateFadeRiseIn(view.findViewById(R.id.card_streak), 90L);
+        MotionUtils.animateFadeRiseIn(view.findViewById(R.id.row_milestones_top), 135L);
+        MotionUtils.animateFadeRiseIn(view.findViewById(R.id.row_milestones_bottom), 180L);
         loadProgress();
         return view;
     }
@@ -75,11 +81,21 @@ public class ProgressFragment extends Fragment {
                 View root = getView();
                 if (!isAdded() || root == null) return;
 
-                ((TextView) root.findViewById(R.id.text_progress_percent)).setText(averagePercent + "%");
+                TextView percentText = root.findViewById(R.id.text_progress_percent);
+                TextView doneText = root.findViewById(R.id.text_topics_done_count);
+                TextView totalText = root.findViewById(R.id.text_total_topics_count);
                 ProgressBar progressBar = root.findViewById(R.id.progress_overall);
-                animateProgress(progressBar, averagePercent);
-                ((TextView) root.findViewById(R.id.text_topics_done_count)).setText(String.valueOf(finalCompleted));
-                ((TextView) root.findViewById(R.id.text_total_topics_count)).setText(String.valueOf(finalTotal));
+                MotionUtils.animateProgress(progressBar, averagePercent);
+                if (!hasAnimatedEntrance) {
+                    MotionUtils.animateCountUp(percentText, averagePercent, "%");
+                    MotionUtils.animateCountUp(doneText, finalCompleted, "");
+                    MotionUtils.animateCountUp(totalText, finalTotal, "");
+                    hasAnimatedEntrance = true;
+                } else {
+                    percentText.setText(averagePercent + "%");
+                    doneText.setText(String.valueOf(finalCompleted));
+                    totalText.setText(String.valueOf(finalTotal));
+                }
 
                 TextView streakValue = root.findViewById(R.id.text_streak_value);
                 TextView streakCaption = root.findViewById(R.id.text_streak_caption);
@@ -130,30 +146,22 @@ public class ProgressFragment extends Fragment {
         MaterialCardView card = root.findViewById(cardId);
         TextView status = root.findViewById(textId);
         int primaryColor = MaterialColors.getColor(root, androidx.appcompat.R.attr.colorPrimary);
-        int outlineColor = MaterialColors.getColor(root, com.google.android.material.R.attr.colorOutline);
+        int surfaceColor = MaterialColors.getColor(root, com.google.android.material.R.attr.colorSurface);
+        int surfaceVar = MaterialColors.getColor(root, com.google.android.material.R.attr.colorSurfaceVariant);
         int secondaryText = MaterialColors.getColor(root, android.R.attr.textColorSecondary);
 
         if (unlocked) {
+            card.setCardBackgroundColor(surfaceVar);
             card.setStrokeColor(primaryColor);
-            card.setStrokeWidth(getResources().getDimensionPixelSize(R.dimen.stroke_accent));
+            card.setStrokeWidth(getResources().getDimensionPixelSize(R.dimen.stroke_subtle));
             status.setText("✓ Unlocked");
             status.setTextColor(primaryColor);
         } else {
-            card.setStrokeColor(outlineColor);
+            card.setCardBackgroundColor(surfaceColor);
+            card.setStrokeColor(surfaceVar);
             card.setStrokeWidth(getResources().getDimensionPixelSize(R.dimen.stroke_subtle));
             status.setText(lockedText);
             status.setTextColor(secondaryText);
         }
-    }
-
-    private void animateProgress(@NonNull ProgressBar bar, int target) {
-        if (!ValueAnimator.areAnimatorsEnabled()) {
-            bar.setProgress(target);
-            return;
-        }
-        ObjectAnimator animator = ObjectAnimator.ofInt(bar, "progress", bar.getProgress(), target);
-        animator.setDuration(360L);
-        animator.setInterpolator(new DecelerateInterpolator());
-        animator.start();
     }
 }
